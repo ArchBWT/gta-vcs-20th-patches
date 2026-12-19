@@ -1,142 +1,356 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "game": "GTA Vice City Stories 20th Anniversary Edition",
   "exe": {
     "filename": "gta_vcs.exe",
-    "clean_sha256": "d16a43d5110f569f1c2b01daba7b0921e146a375d97525ae03c8c08f562fc947",
-    "pe_text_vsize_patch": {
-      "offset": 560,
-      "orig": "60062f00",
-      "patched": "00082f00"
-    },
-    "patches": [
+    "builds": [
       {
-        "id": "corona-scale",
-        "name": "Corona Flare Resolution Scaling (SilentPatch #86)",
-        "description": "Scales sun/light corona flare size proportionally to screen resolution instead of looking tiny at 1440p/4K.",
-        "uses_cave": true,
-        "hunks": [
+        "id": "x64_fast_fix2",
+        "name": "x64_fast_fix2 (Dec 16) build",
+        "size": 10205696,
+        "clean_sha256": "e8805d4fbb57817c6f020e9368e079344eae70d9c0323878696f123d7b4f88b7",
+        "backup_candidates": [
+          "gta_vcs.exe.fast_fix2.bak",
+          "gta_vcs.exe.bak"
+        ],
+        "pe_text_vsize_patch": null,
+        "patches": [
           {
-            "offset": 1844560,
-            "orig": "f3440f10153f4b1300",
-            "patched": "e90be5120090909090"
+            "id": "corona-scale",
+            "name": "Corona Flare Resolution Scaling (SilentPatch #86)",
+            "description": "Scales sun/light corona flare size proportionally to screen resolution instead of looking tiny at 1440p/4K.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 66560,
+                "orig": "cccccccccccccccc",
+                "patched": "000080400000e043"
+              },
+              {
+                "offset": 66592,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "0f57c0f30f2a4564f30f5905d0fffffff30f5e05ccfffffff3410f5941040f28c8e970304100"
+              },
+              {
+                "offset": 4338835,
+                "orig": "f30f10050d013600f3410f5941044c8b8df8010000f30f100df8003600f3410f594904",
+                "patched": "e988cfbeff909090909090909090909090909090909090909090909090909090909090"
+              }
+            ]
           },
           {
-            "offset": 3082848,
-            "orig": "0000000000000000000000000000000000000000000000000000000000000000",
-            "patched": "450f57d2f3440f2ad6f3440f591526660000f3440f5e15616d0100e9d91aedff"
+            "id": "psp-water",
+            "name": "PSP Color Filter Green Water Fix",
+            "description": "Fixes TIMECYCPSP.DAT parser so water color columns are no longer overwritten/corrupted (green water with PSP filter).",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 66656,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "31c08985f40900008985140a00008985540c00008985740c000031d2488b84d438010000488984d42801000048ffc24883fa1172e7488d1504b57e00488d8d70010000e9ee0e4a00"
+              },
+              {
+                "offset": 4920200,
+                "orig": "488d1511a63400488d8d70010000",
+                "patched": "e9d3f0b5ff909090909090909090"
+              }
+            ]
+          },
+          {
+            "id": "draw-distance",
+            "name": "Traffic & Object Draw Distance Boost (1.5x)",
+            "description": "Multiplies traffic/ped/object draw & spawn distance multiplier by 1.5x to reduce pop-in.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 66568,
+                "orig": "cccccccc",
+                "patched": "0000c03f"
+              },
+              {
+                "offset": 66784,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "f30f1081f8000000f30f590518fffffff30f1180fc000000f30f5905c87e9000f30f1180f8000000e96b3f2100"
+              },
+              {
+                "offset": 2245698,
+                "orig": "f30f1081f8000000f30f1180fc000000488b85f00f0000f30f1080f8000000f30f59055f3f6f00488b85f00f0000f30f1180f8000000",
+                "patched": "e999c0deff90909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090909090"
+              }
+            ]
+          },
+          {
+            "id": "light-trails",
+            "name": "Light Trails Horizontal Width Fix",
+            "description": "Reduces corona headlight trail horizontal width multiplier (6.0x->3.0x on fast_fix2; 6.5x->3.5x on Dec 14).",
+            "uses_cave": false,
+            "hunks": [
+              {
+                "offset": 4337514,
+                "orig": "46",
+                "patched": "32"
+              }
+            ]
+          },
+          {
+            "id": "aim-strafe",
+            "name": "WASD Movement & 4-Way Strafing While Aiming",
+            "description": "Unlocks full WASD move blend ratio and 4-directional strafing when aiming/shooting in third-person Classic/Standard controls.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 66832,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "803d09ca8e00000f84b450350066833d100e9f01007415488b85f0000000f68090010000107505e99550350032c0e93f513500"
+              },
+              {
+                "offset": 66896,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "803dc9c98e00000f84e9a6350066833dd00d9f01000f8461a73500488b4508f68090010000100f8550a73500e9c5a63500"
+              },
+              {
+                "offset": 66960,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "66833d9d0d9f01000f85bc943f00f30f118090040000e9af943f00"
+              },
+              {
+                "offset": 67008,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "66833d6d0d9f01007415488b8580020000f68090010000107505e900933f000f57c0f30f1145640f57c0f30f114544e9eb923f00"
+              },
+              {
+                "offset": 3560895,
+                "orig": "0fb6055a79590085c0740732c0e9b1000000",
+                "patched": "e94cafcaff90909090909090909090909090"
+              },
+              {
+                "offset": 3583031,
+                "orig": "0fb605e222590085c00f8586000000",
+                "patched": "e91459caff90909090909090909090"
+              },
+              {
+                "offset": 4233423,
+                "orig": "0f57c0f30f1145640f57c0f30f114544",
+                "patched": "e9ec6cc0ff9090909090909090909090"
+              },
+              {
+                "offset": 4233810,
+                "orig": "f30f118090040000",
+                "patched": "e9396bc0ff909090"
+              },
+              {
+                "offset": 4234140,
+                "orig": "74",
+                "patched": "eb"
+              }
+            ]
+          },
+          {
+            "id": "all-weapons-strafe",
+            "name": "All Firearms: Aiming, 4-Way Strafing & Upper-Body Fire Animations",
+            "description": "RMB aiming + W/A/S/D strafing for every aimable firearm (not just Beretta/Ingram); standing fire/reload animations no longer freeze Vic's legs (Rampage Kruger etc.).",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 67072,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "488b4d08837960080f8420d13f00ba40000000e89ae6ffff0fb6c085c00f840bd13f00e9d8d03f00"
+              },
+              {
+                "offset": 67136,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "4c8b85e001000048634d0489c8486bc95849034808488b9588000000450fb74818458b40144101c0e853000000488b8d88000000e9466f0200cccccccccccccc4c8b856001000048634d0489c8486bc95849034808488b9570010000450fb74818458b40144101c0e813000000488b8560010000e9ee710200cccccccccccccc4181f8d6000000740d4181f8d80000000f859a0000004183f917740f4489c883e80d83f8070f87850000004885c90f847c0000004885d20f84730000004863054cbc9100488b14024885d20f845f0000004c8b42204d85c00f84520000004c8b49184d85c90f8445000000440fbf51104585d20f8e370000004531db4539d30f8d2b0000004585db7411418b401883f802760883e82983f80c770849c74118000000004983c0204983c13041ffc3ebccc3"
+              },
+              {
+                "offset": 226744,
+                "orig": "488b8d88000000",
+                "patched": "e98390fdff9090"
+              },
+              {
+                "offset": 227488,
+                "orig": "488b8560010000",
+                "patched": "e9db8dfdff9090"
+              },
+              {
+                "offset": 4249323,
+                "orig": "ba80000000488b4d08e8b915c0ff0fb6c085c0742e",
+                "patched": "e9102fc0ff90909090909090909090909090909090"
+              }
+            ]
+          },
+          {
+            "id": "rain-camera-fix",
+            "name": "360° Rain Camera Fix",
+            "description": "Rain no longer vanishes while rotating the camera: removes camera-speed cutoff, wraps rain curtains around the camera, forces CULLNONE in the PSP/PS2 filter path.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 67456,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "0ad7233d0000003f00008041000040410000c0400000c0c000001041000010c100006041000060c1ccccccccccccccccba01000000b914000000e825e5ffff33d2b908000000e966ee4b00cccccccccc488d0da92b5f0148634524486bc01c488d15ea3a19024803d0f30f105110f30f1059140f28c2f30f59c00f28cbf30f59c9f30f58c10f2f0574ffffff0f8258010000f30f51c0f30f5ed0f30f5ed8f30f10a5b8000000f30f5c6130f30f10adbc000000f30f5c69340f28c4f30f59c20f28cdf30f59cbf30f58c10f2f0533ffffff73210f2f053affffff720af30f100d28ffffffeb23f30f100d22fffffff30f5cc8eb150f2f050dffffff7661f30f100d0bfffffff30f5cc80f28c1f30f59c2f30f59cbf30f58e0f30f58e9f30f1095b8000000f30f58d0f30f1195b8000000f30f1095bc000000f30f58d1f30f1195bc000000f30f1012f30f58d0f30f1112f30f105204f30f58d1f30f115204f30f1011f30f1059040f28c4f30f59c20f28cdf30f59cbf30f58c10f2f0598feffff77130f2f0593feffff735ff30f100d8dfeffffeb08f30f100d87feffff0f28c1f30f59c2f30f59cbf30f1095b8000000f30f58d0f30f1195b8000000f30f1095bc000000f30f58d1f30f1195bc000000f30f1012f30f58d0f30f1112f30f105204f30f58d1f30f115204e9e0e84b00"
+              },
+              {
+                "offset": 5042332,
+                "orig": "76",
+                "patched": "eb"
+              },
+              {
+                "offset": 5042760,
+                "orig": "488d0d31411301",
+                "patched": "e98315b4ff9090"
+              },
+              {
+                "offset": 5043754,
+                "orig": "33d2b908000000",
+                "patched": "e98111b4ff9090"
+              }
+            ]
           }
         ]
       },
       {
-        "id": "psp-water",
-        "name": "PSP Color Filter Green Water Fix",
-        "description": "Fixes TIMECYCPSP.DAT parser so water color columns are no longer overwritten/corrupted (green water with PSP filter).",
-        "uses_cave": true,
-        "hunks": [
+        "id": "release_dec14",
+        "name": "Dec 14 Release build",
+        "size": 4112896,
+        "clean_sha256": "d16a43d5110f569f1c2b01daba7b0921e146a375d97525ae03c8c08f562fc947",
+        "backup_candidates": [
+          "gta_vcs.exe.bak"
+        ],
+        "pe_text_vsize_patch": {
+          "offset": 560,
+          "orig": "60062f00",
+          "patched": "00082f00"
+        },
+        "patches": [
           {
-            "offset": 2126689,
-            "orig": "488d15486e10004584ff7507488d150c6f1000",
-            "patched": "e91a970e009090909090909090909090909090"
+            "id": "corona-scale",
+            "name": "Corona Flare Resolution Scaling (SilentPatch #86)",
+            "description": "Scales sun/light corona flare size proportionally to screen resolution instead of looking tiny at 1440p/4K.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 1844560,
+                "orig": "f3440f10153f4b1300",
+                "patched": "e90be5120090909090"
+              },
+              {
+                "offset": 3082848,
+                "orig": "0000000000000000000000000000000000000000000000000000000000000000",
+                "patched": "450f57d2f3440f2ad6f3440f591526660000f3440f5e15616d0100e9d91aedff"
+              }
+            ]
           },
           {
-            "offset": 3082880,
-            "orig": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-            "patched": "4584ff750c488d15f4d70100e9e368f1ff31c089451089451489455889455c4531d24e8b9cd4380100004e899cd42801000049ffc24983fa1172e7488d15eed60100e9ad68f1ff"
-          }
-        ]
-      },
-      {
-        "id": "draw-distance",
-        "name": "Traffic & Object Draw Distance Boost (1.5x)",
-        "description": "Multiplies traffic/ped/object draw & spawn distance multiplier by 1.5x to reduce pop-in.",
-        "uses_cave": true,
-        "hunks": [
-          {
-            "offset": 911498,
-            "orig": "f3440f1196fc000000f3440f591534642b00f3440f1113",
-            "patched": "e941222100909090909090909090909090909090909090"
+            "id": "psp-water",
+            "name": "PSP Color Filter Green Water Fix",
+            "description": "Fixes TIMECYCPSP.DAT parser so water color columns are no longer overwritten/corrupted (green water with PSP filter).",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 2126689,
+                "orig": "488d15486e10004584ff7507488d150c6f1000",
+                "patched": "e91a970e009090909090909090909090909090"
+              },
+              {
+                "offset": 3082880,
+                "orig": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+                "patched": "4584ff750c488d15f4d70100e9e368f1ff31c089451089451489455889455c4531d24e8b9cd4380100004e899cd42801000049ffc24983fa1172e7488d15eed60100e9ad68f1ff"
+              }
+            ]
           },
           {
-            "offset": 3082960,
-            "orig": "00000000000000000000000000000000000000000000000000000000000000000000000000",
-            "patched": "f3440f5915f7410a00f3440f1196fc000000f3440f5915c1640000f3440f1113e9acdddeff"
-          }
-        ]
-      },
-      {
-        "id": "light-trails",
-        "name": "Light Trails Horizontal Width Fix",
-        "description": "Reduces corona headlight trail horizontal width multiplier from 6.5x to 3.5x.",
-        "uses_cave": false,
-        "hunks": [
-          {
-            "offset": 1845473,
-            "orig": "f3410f58e30f28c4f3410f5cc3",
-            "patched": "0f28c4f3410f59e3f3410f58e3"
-          }
-        ]
-      },
-      {
-        "id": "aim-strafe",
-        "name": "WASD Movement & 4-Way Strafing While Aiming",
-        "description": "Unlocks full WASD move blend ratio and 4-directional strafing when aiming/shooting in third-person Classic/Standard controls.",
-        "uses_cave": true,
-        "hunks": [
-          {
-            "offset": 1795794,
-            "orig": "440f2fce7721440f2ed67a1b7409eb17",
-            "patched": "eb159090909090909090909090909090"
+            "id": "draw-distance",
+            "name": "Traffic & Object Draw Distance Boost (1.5x)",
+            "description": "Multiplies traffic/ped/object draw & spawn distance multiplier by 1.5x to reduce pop-in.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 911498,
+                "orig": "f3440f1196fc000000f3440f591534642b00f3440f1113",
+                "patched": "e941222100909090909090909090909090909090909090"
+              },
+              {
+                "offset": 3082960,
+                "orig": "00000000000000000000000000000000000000000000000000000000000000000000000000",
+                "patched": "f3440f5915f7410a00f3440f1196fc000000f3440f5915c1640000f3440f1113e9acdddeff"
+              }
+            ]
           },
           {
-            "offset": 1479200,
-            "orig": "803d590b210000751f",
-            "patched": "e9db78180090909090"
+            "id": "light-trails",
+            "name": "Light Trails Horizontal Width Fix",
+            "description": "Reduces corona headlight trail horizontal width multiplier from 6.5x to 3.5x.",
+            "uses_cave": false,
+            "hunks": [
+              {
+                "offset": 1845473,
+                "orig": "f3410f58e30f28c4f3410f5cc3",
+                "patched": "0f28c4f3410f59e3f3410f58e3"
+              }
+            ]
           },
           {
-            "offset": 3083008,
-            "orig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-            "patched": "803d79920800000f841c87e7ff66833d845eeb00000f842d87e7fff68190010000100f852087e7ffe9fc86e7ff"
-          },
-          {
-            "offset": 1476083,
-            "orig": "803d86172100000f854d040000",
-            "patched": "e9388518009090909090909090"
-          },
-          {
-            "offset": 3083056,
-            "orig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-            "patched": "803d49920800000f84c37ae7ff66833d545eeb00000f84027fe7fff68390010000100f85f57ee7ffe9a37ae7ff"
-          },
-          {
-            "offset": 1490860,
-            "orig": "803dcddd200000752c",
-            "patched": "e9af4b180090909090"
-          },
-          {
-            "offset": 3083104,
-            "orig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-            "patched": "803d19920800000f8448b4e7ff66833d245eeb00000f8466b4e7fff68690010000100f8559b4e7ffe928b4e7ff"
-          },
-          {
-            "offset": 1795617,
-            "orig": "f30f118390040000",
-            "patched": "e96aa51300909090"
-          },
-          {
-            "offset": 3083152,
-            "orig": "000000000000000000000000000000000000000000000000000000",
-            "patched": "66833d015eeb00000f858b5aecfff30f118390040000e97e5aecff"
-          },
-          {
-            "offset": 1795392,
-            "orig": "450f57c9450f57d2",
-            "patched": "e966a61300909090"
-          },
-          {
-            "offset": 3083179,
-            "orig": "00000000000000000000000000000000000000000000000000000000000000000000000000",
-            "patched": "66833de65deb0000740ef68390010000107505e98559ecff450f57c9450f57d2e97859ecff"
+            "id": "aim-strafe",
+            "name": "WASD Movement & 4-Way Strafing While Aiming",
+            "description": "Unlocks full WASD move blend ratio and 4-directional strafing when aiming/shooting in third-person Classic/Standard controls.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 1795794,
+                "orig": "440f2fce7721440f2ed67a1b7409eb17",
+                "patched": "eb159090909090909090909090909090"
+              },
+              {
+                "offset": 1479200,
+                "orig": "803d590b210000751f",
+                "patched": "e9db78180090909090"
+              },
+              {
+                "offset": 3083008,
+                "orig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+                "patched": "803d79920800000f841c87e7ff66833d845eeb00000f842d87e7fff68190010000100f852087e7ffe9fc86e7ff"
+              },
+              {
+                "offset": 1476083,
+                "orig": "803d86172100000f854d040000",
+                "patched": "e9388518009090909090909090"
+              },
+              {
+                "offset": 3083056,
+                "orig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+                "patched": "803d49920800000f84c37ae7ff66833d545eeb00000f84027fe7fff68390010000100f85f57ee7ffe9a37ae7ff"
+              },
+              {
+                "offset": 1490860,
+                "orig": "803dcddd200000752c",
+                "patched": "e9af4b180090909090"
+              },
+              {
+                "offset": 3083104,
+                "orig": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+                "patched": "803d19920800000f8448b4e7ff66833d245eeb00000f8466b4e7fff68690010000100f8559b4e7ffe928b4e7ff"
+              },
+              {
+                "offset": 1795617,
+                "orig": "f30f118390040000",
+                "patched": "e96aa51300909090"
+              },
+              {
+                "offset": 3083152,
+                "orig": "000000000000000000000000000000000000000000000000000000",
+                "patched": "66833d015eeb00000f858b5aecfff30f118390040000e97e5aecff"
+              },
+              {
+                "offset": 1795392,
+                "orig": "450f57c9450f57d2",
+                "patched": "e966a61300909090"
+              },
+              {
+                "offset": 3083179,
+                "orig": "00000000000000000000000000000000000000000000000000000000000000000000000000",
+                "patched": "66833de65deb0000740ef68390010000107505e98559ecff450f57c9450f57d2e97859ecff"
+              }
+            ]
           }
         ]
       }
@@ -145,29 +359,50 @@
   "img_patches": [
     {
       "id": "pistol-recoil",
-      "name": "Smooth 1-Handed Pistol Recoil Animation",
-      "description": "Replaces jerky stock colt45_fire recoil keyframes in Models/gta3.img with smooth one-handed recoil keyframes.",
+      "name": "Smooth 1-Handed Beretta Recoil (v2)",
+      "description": "Softens colt45_fire recoil (UpperArm 13.9°→4.9°, ForeArm 36°→10.8°, Hand 25°→8.8°) while keeping one-handed aim.",
       "dir_path": "Models/gta3.dir",
       "img_path": "Models/gta3.img",
       "entry_name": "colt45.ifp",
       "clean_sha256": "9c4a954142d5341f8cec75a1fe7d4f916db2cc5a153ce9808a796cc55299d88b",
-      "patched_sha256": "d294560853cbb69318d3f70b51f528bc855724f16c8096d3a9ba0bc5765bb8ad",
+      "patched_sha256": "d0d06fe1e3ad37ff46dec7089c088b0c1c001b32f58632d7a9d240f8b8bb5b20",
       "hunks": [
-        { "offset": 12412, "orig": "00a01b", "patched": "8f5f11" },
-        { "offset": 12416, "orig": "0020aa", "patched": "4115da" },
-        { "offset": 12420, "orig": "0020b4", "patched": "6a4196" },
-        { "offset": 12424, "orig": "000021", "patched": "70ea23" },
-        { "offset": 12763, "orig": "80", "patched": "00" },
-        { "offset": 12767, "orig": "800080b43d00007f", "patched": "00a1e6c43ef44f6c" },
-        { "offset": 13068, "orig": "008033", "patched": "1bb32c" },
-        { "offset": 13072, "orig": "0080a9", "patched": "4714d0" },
-        { "offset": 13076, "orig": "00c005", "patched": "2c0d0f" },
-        { "offset": 13080, "orig": "002032", "patched": "ecb937" },
-        { "offset": 13088, "orig": "00a035", "patched": "23b132" },
-        { "offset": 13092, "orig": "0000d2", "patched": "a258c2" },
-        { "offset": 13096, "orig": "000095", "patched": "33e086" },
-        { "offset": 13100, "orig": "004033", "patched": "5f6a36" }
+        {
+          "offset": 12412,
+          "orig": "00a01bbf0020aa3e0020b43e0000213f",
+          "patched": "521717bf4fcab93e1047ab3e2d89233f"
+        },
+        {
+          "offset": 12760,
+          "orig": "00000080000000800080b43d00007f3f",
+          "patched": "00000000000000001e01323e3b1a7c3f"
+        },
+        {
+          "offset": 13068,
+          "orig": "008033bf0080a93d00c0053e0020323f",
+          "patched": "411634bf08508339b72e323d179b353f"
+        },
+        {
+          "offset": 13088,
+          "orig": "00a035bf0000d23c0000953d0040333f",
+          "patched": "aa7335bf7132debc52478e3cc365343f"
+        }
+      ],
+      "previous_patched_sha256s": [
+        "d294560853cbb69318d3f70b51f528bc855724f16c8096d3a9ba0bc5765bb8ad"
       ]
+    }
+  ],
+  "data_patches": [
+    {
+      "id": "skorpion-aim",
+      "name": "Skorpion Arm-Aiming Fix (no downward pitch while running)",
+      "description": "Adds WEAPONFLAG_CANAIM_WITHARM (0x80) to Skorpion in Data/weapon.dat (28040 -> 280C0), matching Ingram/Beretta.",
+      "path": "Data/weapon.dat",
+      "clean_sha256": "4ac9d8728379c97bae46b42c876f6ae79293818f785a94069c6c6a8f202d66da",
+      "patched_sha256": "206adc659f424329e6a564f7e9b9466085566628835ffca001a9f4a6a3e669c7",
+      "orig": "Skorpion\t\tINSTANT_HIT\t30.0\t120\t\t500\t\t50\t\t20\t-1.0\t-1.0\t-1.0\t-1.0\t0.419\t0.044\t0.185\tuzi\t\t\t10\t13\t13\t10\t15\t12\t99\t353\t-1\t28040\t5\r\n",
+      "patched": "Skorpion\t\tINSTANT_HIT\t30.0\t120\t\t500\t\t50\t\t20\t-1.0\t-1.0\t-1.0\t-1.0\t0.419\t0.044\t0.185\tuzi\t\t\t10\t13\t13\t10\t15\t12\t99\t353\t-1\t280C0\t5\r\n"
     }
   ],
   "configs": [

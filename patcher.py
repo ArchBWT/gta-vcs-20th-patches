@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Cross-platform patcher for GTA Vice City Stories 20th Anniversary Edition.
-Supports Windows and Linux / SteamOS (Proton) using patches.json.
+Supports Windows and Linux / SteamOS (Proton) using patches.json (v2.0.0).
+Supports both x64_fast_fix2 (Dec 16) and Dec 14 Release builds.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -117,7 +118,7 @@ def discover_game_dirs() -> List[Path]:
     add(SCRIPT_DIR.parent)
 
     if os.name == "nt":
-        for drive in ("C:", "D:", "E:", "F:"):
+        for drive in ("C:", "D:", "E:", "F:", "G:"):
             add(Path(f"{drive}\\Games\\{DEFAULT_GAME_DIR_NAME}"))
             add(Path(f"{drive}\\Program Files (x86)\\{DEFAULT_GAME_DIR_NAME}"))
             add(Path(f"{drive}\\Program Files\\{DEFAULT_GAME_DIR_NAME}"))
@@ -228,7 +229,12 @@ def check_exe_patch_state(buf: bytes, patch: dict) -> str:
 
 def atomic_write(path: Path, data: bytes) -> None:
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(data)
+    with tmp.open("wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    if path.exists():
+        os.chmod(tmp, os.stat(path).st_mode)
     os.replace(tmp, path)
 
 
@@ -238,10 +244,90 @@ def load_manifest() -> dict:
     return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
 
 
+def get_exe_builds(manifest: dict) -> List[dict]:
+    exe_meta = manifest["exe"]
+    if "builds" in exe_meta:
+        return exe_meta["builds"]
+    return [
+        {
+            "id": "default",
+            "name": "Default build",
+            "size": None,
+            "clean_sha256": exe_meta["clean_sha256"],
+            "backup_candidates": [exe_meta["filename"] + ".bak"],
+            "pe_text_vsize_patch": exe_meta.get("pe_text_vsize_patch"),
+            "patches": exe_meta["patches"],
+        }
+    ]
+
+
+def find_clean_backup(exe_path: Path, build: dict) -> Optional[Path]:
+    for name in build.get("backup_candidates", []):
+        cand = resolve_ci_path(exe_path.parent, name)
+        if cand is not None and cand.is_file() and sha256_file(cand) == build["clean_sha256"]:
+            return cand
+    return None
+
+
+def pick_new_backup_path(exe_path: Path, build: dict) -> Path:
+    for name in build.get("backup_candidates", [exe_path.name + ".bak"]):
+        cand = exe_path.parent / name
+        if resolve_ci_path(exe_path.parent, name) is None:
+            return cand
+    return exe_path.with_name(f"{exe_path.name}.{build['id']}.bak")
+
+
+def detect_exe_build(manifest: dict, exe_path: Path, exe_bytes: bytes) -> Tuple[Optional[dict], str, Optional[Path]]:
+    """Return (build, mode, backup_path) where mode is clean | backup | in_place | unknown."""
+    builds = get_exe_builds(manifest)
+    cur_sha = sha256_bytes(exe_bytes)
+    cur_size = len(exe_bytes)
+
+    # 1. Exact clean SHA-256 match
+    for b in builds:
+        if cur_sha == b["clean_sha256"]:
+            return b, "clean", find_clean_backup(exe_path, b)
+
+    # 2. Size matches build AND a matching clean backup exists
+    for b in builds:
+        if b.get("size") is None or cur_size == b["size"]:
+            bak = find_clean_backup(exe_path, b)
+            if bak is not None:
+                return b, "backup", bak
+
+    # 3. Size matches build AND hunks cleanly identify the build
+    for b in builds:
+        if b.get("size") is None or cur_size == b["size"]:
+            states = [check_exe_patch_state(exe_bytes, p) for p in b["patches"]]
+            if any(s == "APPLIED" for s in states) or all(s == "STOCK" for s in states):
+                return b, "in_place", None
+
+    # 4. Size match fallback for diagnostics
+    for b in builds:
+        if b.get("size") is not None and cur_size == b["size"]:
+            return b, "unknown", None
+
+    return None, "unknown", None
+
+
 def all_patch_ids(manifest: dict) -> List[str]:
-    ids = [p["id"] for p in manifest["exe"]["patches"]]
-    ids.extend(p["id"] for p in manifest["img_patches"])
-    ids.extend(c["id"] for c in manifest["configs"])
+    ids: List[str] = []
+    seen: Set[str] = set()
+
+    def push(pid: str) -> None:
+        if pid not in seen:
+            seen.add(pid)
+            ids.append(pid)
+
+    for b in get_exe_builds(manifest):
+        for p in b["patches"]:
+            push(p["id"])
+    for p in manifest.get("img_patches", []):
+        push(p["id"])
+    for p in manifest.get("data_patches", []):
+        push(p["id"])
+    for c in manifest.get("configs", []):
+        push(c["id"])
     return ids
 
 
@@ -250,18 +336,26 @@ def resolve_selection(
     only_ids: List[str],
     skip_ids: List[str],
     with_dxvk: Optional[bool],
-) -> set[str]:
+) -> Set[str]:
     valid = set(all_patch_ids(manifest))
     unknown = (set(only_ids) | set(skip_ids)) - valid
     if unknown:
-        raise SystemExit(f"ERROR: Unknown patch ID(s): {', '.join(sorted(unknown))}\nRun --list to see valid IDs.")
+        raise SystemExit(
+            f"ERROR: Unknown patch ID(s): {', '.join(sorted(unknown))}\nRun --list to see valid IDs."
+        )
 
     if only_ids:
         selected = set(only_ids)
     else:
-        selected = {p["id"] for p in manifest["exe"]["patches"]}
-        selected.update(p["id"] for p in manifest["img_patches"])
-        for c in manifest["configs"]:
+        selected = set()
+        for b in get_exe_builds(manifest):
+            for p in b["patches"]:
+                selected.add(p["id"])
+        for p in manifest.get("img_patches", []):
+            selected.add(p["id"])
+        for p in manifest.get("data_patches", []):
+            selected.add(p["id"])
+        for c in manifest.get("configs", []):
             default_on = c["default_windows"] if os.name == "nt" else c["default_linux"]
             if default_on:
                 selected.add(c["id"])
@@ -277,20 +371,40 @@ def resolve_selection(
 
 def cmd_list(manifest: dict) -> int:
     print(f"Patches for {manifest['game']} (v{manifest['version']}):\n")
-    print("[Executable patches -> gta_vcs.exe]")
-    for p in manifest["exe"]["patches"]:
-        print(f"  {p['id']:16s} {p['name']}")
-        print(f"  {'':16s} {p['description']}")
+    builds = get_exe_builds(manifest)
+    print("Supported executable builds:")
+    for b in builds:
+        print(f"  - {b['id']:16s} {b['name']} (clean sha256={b['clean_sha256'][:12]}...)")
+
+    print("\n[Executable patches -> gta_vcs.exe]")
+    seen: Dict[str, Tuple[dict, List[str]]] = {}
+    for b in builds:
+        for p in b["patches"]:
+            if p["id"] not in seen:
+                seen[p["id"]] = (p, [])
+            seen[p["id"]][1].append(b["id"])
+    for pid, (p, support) in seen.items():
+        tag = "" if len(support) == len(builds) else f" [{', '.join(support)} only]"
+        print(f"  {pid:20s} {p['name']}{tag}")
+        print(f"  {'':20s} {p['description']}")
+
     print("\n[Archive patches -> Models/gta3.img]")
-    for p in manifest["img_patches"]:
-        print(f"  {p['id']:16s} {p['name']}")
-        print(f"  {'':16s} {p['description']}")
+    for p in manifest.get("img_patches", []):
+        print(f"  {p['id']:20s} {p['name']}")
+        print(f"  {'':20s} {p['description']}")
+
+    if manifest.get("data_patches"):
+        print("\n[Data file patches -> Data/*]")
+        for p in manifest["data_patches"]:
+            print(f"  {p['id']:20s} {p['name']} ({p['path']})")
+            print(f"  {'':20s} {p['description']}")
+
     print("\n[Config files]")
-    for c in manifest["configs"]:
+    for c in manifest.get("configs", []):
         d_win = "on" if c["default_windows"] else "off (use --with-dxvk)"
         d_lin = "on" if c["default_linux"] else "off"
-        print(f"  {c['id']:16s} {c['name']} [default: win={d_win}, linux={d_lin}]")
-        print(f"  {'':16s} {c['description']}")
+        print(f"  {c['id']:20s} {c['name']} [default: win={d_win}, linux={d_lin}]")
+        print(f"  {'':20s} {c['description']}")
     return 0
 
 
@@ -303,47 +417,78 @@ def cmd_verify(manifest: dict, game_dir: Path) -> int:
 
     exe_bytes = exe_path.read_bytes()
     exe_sha = sha256_bytes(exe_bytes)
-    bak_path = exe_path.with_name(exe_path.name + ".bak")
-    print(f"gta_vcs.exe      sha256={exe_sha}")
-    if bak_path.is_file():
-        bak_sha = sha256_file(bak_path)
-        bak_ok = "CLEAN MATCH" if bak_sha == manifest["exe"]["clean_sha256"] else "DIFFERS FROM CLEAN"
-        print(f"gta_vcs.exe.bak  sha256={bak_sha} ({bak_ok})")
+    build, mode, bak_path = detect_exe_build(manifest, exe_path, exe_bytes)
+    print(f"gta_vcs.exe      sha256={exe_sha} (size={len(exe_bytes)})")
+    if build is None:
+        print("Detected build:  UNKNOWN")
     else:
-        print("gta_vcs.exe.bak  (not present)")
+        print(f"Detected build:  {build['id']} ({build['name']}, mode={mode})")
+        if bak_path is not None:
+            print(f"Clean backup:    {bak_path.name} (sha256={sha256_file(bak_path)[:12]}... CLEAN MATCH)")
+        else:
+            print("Clean backup:    (not present for this build)")
 
-    vpatch = manifest["exe"]["pe_text_vsize_patch"]
-    vcur = exe_bytes[vpatch["offset"] : vpatch["offset"] + 4].hex()
-    print(f"  PE .text VirtualSize bytes @ 0x{vpatch['offset']:x}: {vcur} (patched={vpatch['patched']})")
+        vp = build.get("pe_text_vsize_patch")
+        if vp is not None:
+            vcur = exe_bytes[vp["offset"] : vp["offset"] + 4].hex()
+            print(f"  PE .text VirtualSize bytes @ 0x{vp['offset']:x}: {vcur} (patched={vp['patched']})")
 
-    for p in manifest["exe"]["patches"]:
-        state = check_exe_patch_state(exe_bytes, p)
-        print(f"  [{state:16s}] {p['id']:14s} - {p['name']}")
+        for p in build["patches"]:
+            state = check_exe_patch_state(exe_bytes, p)
+            print(f"  [{state:16s}] {p['id']:20s} - {p['name']}")
 
     print()
-    for ip in manifest["img_patches"]:
+    for ip in manifest.get("img_patches", []):
         dir_p = resolve_ci_path(game_dir, ip["dir_path"])
         img_p = resolve_ci_path(game_dir, ip["img_path"])
         if dir_p is None or img_p is None:
-            print(f"  [MISSING         ] {ip['id']:14s} - {ip['dir_path']} / {ip['img_path']}")
+            print(f"  [MISSING         ] {ip['id']:20s} - {ip['dir_path']} / {ip['img_path']}")
             continue
         off, sz, real_name = find_img_entry(dir_p, ip["entry_name"])
         with img_p.open("rb") as f:
             f.seek(off)
             chunk = f.read(sz)
         csha = sha256_bytes(chunk)
+        prev_shas = ip.get("previous_patched_sha256s", [])
         if csha == ip["patched_sha256"]:
             state = "APPLIED"
+        elif csha in prev_shas:
+            state = "OUTDATED (v1)"
         elif csha == ip["clean_sha256"]:
             state = "STOCK"
         else:
             state = "MODIFIED/UNKNOWN"
         img_bak = img_p.with_name(img_p.name + ".bak")
-        print(f"  [{state:16s}] {ip['id']:14s} ({real_name} @ 0x{off:x}, sha256={csha[:12]}...)")
+        print(f"  [{state:16s}] {ip['id']:20s} ({real_name} @ 0x{off:x}, sha256={csha[:12]}...)")
         print(f"  gta3.img.bak     {'present' if img_bak.is_file() else 'not present'}")
 
+    if manifest.get("data_patches"):
+        print()
+        for dp in manifest["data_patches"]:
+            dp_path = resolve_ci_path(game_dir, dp["path"])
+            if dp_path is None:
+                print(f"  [MISSING         ] {dp['id']:20s} ({dp['path']})")
+                continue
+            raw = dp_path.read_bytes()
+            dsha = sha256_bytes(raw)
+            orig_b = dp["orig"].encode("latin1")
+            patched_b = dp["patched"].encode("latin1")
+            if dsha == dp["patched_sha256"]:
+                state = "APPLIED"
+            elif dsha == dp["clean_sha256"]:
+                state = "STOCK"
+            elif patched_b in raw and orig_b not in raw:
+                state = "APPLIED (custom)"
+            elif orig_b in raw and patched_b not in raw:
+                state = "STOCK (custom)"
+            else:
+                state = "MODIFIED/UNKNOWN"
+            dp_bak = dp_path.with_name(dp_path.name + ".bak")
+            print(f"  [{state:16s}] {dp['id']:20s} ({dp['path']}, sha256={dsha[:12]}...)")
+            print(f"  {dp_path.name + '.bak':16s} {'present' if dp_bak.is_file() else 'not present'}")
+
     print()
-    for cfg in manifest["configs"]:
+    for cfg in manifest.get("configs", []):
         src = SCRIPT_DIR / cfg["source"]
         dst = resolve_ci_path(game_dir, cfg["target"])
         if dst is None:
@@ -366,22 +511,29 @@ def cmd_restore(manifest: dict, game_dir: Path, dry_run: bool) -> int:
         print("ERROR: gta_vcs.exe not found.")
         return 1
 
-    exe_bak = exe_path.with_name(exe_path.name + ".bak")
-    if exe_bak.is_file():
+    exe_bytes = exe_path.read_bytes()
+    build, _, exe_bak = detect_exe_build(manifest, exe_path, exe_bytes)
+    if exe_bak is None:
+        # Fallback only if size matches gta_vcs.exe.bak
+        fallback = exe_path.with_name(exe_path.name + ".bak")
+        if fallback.is_file() and fallback.stat().st_size == len(exe_bytes):
+            exe_bak = fallback
+
+    if exe_bak is not None and exe_bak.is_file():
         bak_sha = sha256_file(exe_bak)
-        if bak_sha != manifest["exe"]["clean_sha256"]:
-            print(f"WARNING: {exe_bak.name} SHA-256 ({bak_sha}) does not match known clean hash; restoring anyway.")
-        if sha256_file(exe_path) == bak_sha:
-            print("  [OK] gta_vcs.exe already matches gta_vcs.exe.bak")
+        if build is not None and bak_sha != build["clean_sha256"]:
+            print(f"WARNING: {exe_bak.name} SHA-256 ({bak_sha}) differs from known clean hash; restoring anyway.")
+        if sha256_bytes(exe_bytes) == bak_sha:
+            print(f"  [OK] gta_vcs.exe already matches {exe_bak.name}")
         elif not dry_run:
             shutil.copy2(exe_bak, exe_path)
             print(f"  [RESTORED] gta_vcs.exe from {exe_bak.name}")
         else:
             print(f"  [DRY-RUN] Would restore gta_vcs.exe from {exe_bak.name}")
     else:
-        print("  [SKIP] gta_vcs.exe.bak not found (cannot restore exe from backup)")
+        print("  [SKIP] No size-matching clean backup found for gta_vcs.exe")
 
-    for ip in manifest["img_patches"]:
+    for ip in manifest.get("img_patches", []):
         dir_p = resolve_ci_path(game_dir, ip["dir_path"])
         img_p = resolve_ci_path(game_dir, ip["img_path"])
         if dir_p is None or img_p is None:
@@ -428,7 +580,34 @@ def cmd_restore(manifest: dict, game_dir: Path, dry_run: bool) -> int:
             else:
                 print(f"  [SKIP] {ip['img_path']}.bak not found and {real_name} is already clean or custom")
 
-    for cfg in manifest["configs"]:
+    for dp in manifest.get("data_patches", []):
+        dp_path = resolve_ci_path(game_dir, dp["path"])
+        if dp_path is None:
+            continue
+        dp_bak = dp_path.with_name(dp_path.name + ".bak")
+        if dp_bak.is_file():
+            if sha256_file(dp_path) == sha256_file(dp_bak):
+                print(f"  [OK] {dp['path']} already matches {dp_bak.name}")
+            elif not dry_run:
+                shutil.copy2(dp_bak, dp_path)
+                print(f"  [RESTORED] {dp['path']} from {dp_bak.name}")
+            else:
+                print(f"  [DRY-RUN] Would restore {dp['path']} from {dp_bak.name}")
+        else:
+            raw = dp_path.read_bytes()
+            orig_b = dp["orig"].encode("latin1")
+            patched_b = dp["patched"].encode("latin1")
+            if raw.count(patched_b) == 1:
+                reverted = raw.replace(patched_b, orig_b, 1)
+                if not dry_run:
+                    atomic_write(dp_path, reverted)
+                    print(f"  [REVERTED] {dp['path']} ({dp['id']})")
+                else:
+                    print(f"  [DRY-RUN] Would revert {dp['path']} ({dp['id']})")
+            else:
+                print(f"  [SKIP] {dp['path']}.bak not found and patch {dp['id']} is already clean or custom")
+
+    for cfg in manifest.get("configs", []):
         src = SCRIPT_DIR / cfg["source"]
         dst = resolve_ci_path(game_dir, cfg["target"])
         if dst is None:
@@ -450,53 +629,68 @@ def cmd_restore(manifest: dict, game_dir: Path, dry_run: bool) -> int:
     return 0
 
 
-def apply_exe_patches(manifest: dict, game_dir: Path, selected: set[str], dry_run: bool) -> None:
+def apply_exe_patches(manifest: dict, game_dir: Path, selected: Set[str], dry_run: bool) -> None:
     exe_meta = manifest["exe"]
     exe_path = resolve_ci_path(game_dir, exe_meta["filename"])
     if exe_path is None:
         raise RuntimeError(f"Missing {exe_meta['filename']} in {game_dir}")
 
-    chosen_patches = [p for p in exe_meta["patches"] if p["id"] in selected]
-    if not chosen_patches:
-        print("[EXE] No executable patches selected; skipping gta_vcs.exe.")
-        return
-
-    bak_path = exe_path.with_name(exe_path.name + ".bak")
     cur_bytes = exe_path.read_bytes()
     cur_sha = sha256_bytes(cur_bytes)
-    clean_sha = exe_meta["clean_sha256"]
+    build, mode, bak_path = detect_exe_build(manifest, exe_path, cur_bytes)
+    if build is None:
+        supported = ", ".join(f"{b['id']} ({b['clean_sha256'][:12]}...)" for b in get_exe_builds(manifest))
+        raise RuntimeError(
+            f"Unrecognized gta_vcs.exe (sha256={cur_sha}, size={len(cur_bytes)}). "
+            f"Supported clean builds: {supported}. Run --verify for details."
+        )
 
-    base_bytes: Optional[bytes] = None
-    if cur_sha == clean_sha:
+    print(f"[EXE] Detected build: {build['id']} ({build['name']})")
+    build_patch_ids = {p["id"] for p in build["patches"]}
+    all_exe_ids = set()
+    for b in get_exe_builds(manifest):
+        for p in b["patches"]:
+            all_exe_ids.add(p["id"])
+
+    for pid in sorted((selected & all_exe_ids) - build_patch_ids):
+        print(f"  [INFO ] {pid:20s} -> skipped (not supported on {build['id']} build)")
+
+    chosen_patches = [p for p in build["patches"] if p["id"] in selected]
+    if not chosen_patches:
+        print("[EXE] No applicable executable patches selected; skipping gta_vcs.exe.")
+        return
+
+    clean_sha = build["clean_sha256"]
+    vp = build.get("pe_text_vsize_patch")
+    needs_vsize = vp is not None and any(p.get("uses_cave") for p in chosen_patches)
+
+    if mode == "clean":
         base_bytes = cur_bytes
-        if not bak_path.exists():
+        if bak_path is None:
+            new_bak = pick_new_backup_path(exe_path, build)
             if dry_run:
-                print(f"[DRY-RUN] Would create backup {bak_path.name}")
+                print(f"[DRY-RUN] Would create backup {new_bak.name}")
             else:
-                shutil.copy2(exe_path, bak_path)
-                print(f"[BACKUP] Created {bak_path.name} (sha256={clean_sha[:12]}...)")
-    elif bak_path.is_file() and sha256_file(bak_path) == clean_sha:
+                shutil.copy2(exe_path, new_bak)
+                print(f"[BACKUP] Created {new_bak.name} (sha256={clean_sha[:12]}...)")
+    elif mode == "backup" and bak_path is not None:
         base_bytes = bak_path.read_bytes()
         print(f"[EXE] Using clean base from {bak_path.name} (sha256={clean_sha[:12]}...)")
     else:
-        # Check if all selected patches + PE VirtualSize fix are already present
-        vpatch = exe_meta["pe_text_vsize_patch"]
-        needs_vsize = any(p.get("uses_cave") for p in chosen_patches)
         all_applied = all(check_exe_patch_state(cur_bytes, p) == "APPLIED" for p in chosen_patches)
         vsize_ok = (not needs_vsize) or (
-            cur_bytes[vpatch["offset"] : vpatch["offset"] + 4] == bytes.fromhex(vpatch["patched"])
+            cur_bytes[vp["offset"] : vp["offset"] + 4] == bytes.fromhex(vp["patched"])
         )
         if all_applied and vsize_ok:
             print("[EXE] All selected gta_vcs.exe patches are already applied.")
             return
         raise RuntimeError(
-            f"gta_vcs.exe SHA-256 ({cur_sha}) does not match expected clean executable ({clean_sha}), "
-            f"and no clean {bak_path.name} backup was found. Run --verify for details."
+            f"gta_vcs.exe SHA-256 ({cur_sha}) does not match clean {build['id']} ({clean_sha}), "
+            f"and no matching clean backup ({', '.join(build.get('backup_candidates', []))}) was found."
         )
 
     out = bytearray(base_bytes)
-    if any(p.get("uses_cave") for p in chosen_patches):
-        vp = exe_meta["pe_text_vsize_patch"]
+    if needs_vsize and vp is not None:
         o = vp["offset"]
         orig_vp = bytes.fromhex(vp["orig"])
         new_vp = bytes.fromhex(vp["patched"])
@@ -514,7 +708,7 @@ def apply_exe_patches(manifest: dict, game_dir: Path, selected: set[str], dry_ru
             if bytes(out[o : o + len(orig)]) != orig:
                 raise RuntimeError(f"Original bytes mismatch in {p['id']} at 0x{o:x}")
             out[o : o + len(patched)] = patched
-        print(f"  [PATCH] {p['id']:14s} -> OK ({p['name']})")
+        print(f"  [PATCH] {p['id']:20s} -> OK ({p['name']})")
 
     out_bytes = bytes(out)
     if cur_bytes == out_bytes:
@@ -528,8 +722,8 @@ def apply_exe_patches(manifest: dict, game_dir: Path, selected: set[str], dry_ru
         print(f"[EXE] Wrote {exe_path.name} (sha256={sha256_bytes(out_bytes)})")
 
 
-def apply_img_patches(manifest: dict, game_dir: Path, selected: set[str], dry_run: bool) -> None:
-    for ip in manifest["img_patches"]:
+def apply_img_patches(manifest: dict, game_dir: Path, selected: Set[str], dry_run: bool) -> None:
+    for ip in manifest.get("img_patches", []):
         if ip["id"] not in selected:
             continue
         dir_p = resolve_ci_path(game_dir, ip["dir_path"])
@@ -546,48 +740,105 @@ def apply_img_patches(manifest: dict, game_dir: Path, selected: set[str], dry_ru
         cur_sha = sha256_bytes(cur_chunk)
 
         if cur_sha == ip["patched_sha256"]:
-            print(f"  [PATCH] {ip['id']:14s} -> already applied ({real_name})")
+            print(f"  [PATCH] {ip['id']:20s} -> already applied ({real_name})")
             continue
 
-        if cur_sha != ip["clean_sha256"]:
+        prev_shas = ip.get("previous_patched_sha256s", [])
+        if cur_sha == ip["clean_sha256"]:
+            if not img_bak.exists():
+                if dry_run:
+                    print(f"[DRY-RUN] Would create backup {img_p.name}.bak")
+                else:
+                    print(f"[BACKUP] Copying {img_p.name} -> {img_bak.name} (247 MB)...")
+                    shutil.copy2(img_p, img_bak)
+            buf = bytearray(cur_chunk)
+            for h in ip["hunks"]:
+                o = h["offset"]
+                orig = bytes.fromhex(h["orig"])
+                patched = bytes.fromhex(h["patched"])
+                if len(orig) != len(patched) or bytes(buf[o : o + len(orig)]) != orig:
+                    raise RuntimeError(f"Original bytes mismatch in {ip['id']} ({real_name}) at 0x{o:x}")
+                buf[o : o + len(patched)] = patched
+            action_tag = "OK"
+        elif cur_sha in prev_shas:
+            base_chunk = cur_chunk
+            if img_bak.is_file():
+                with img_bak.open("rb") as fb:
+                    fb.seek(off)
+                    bak_chunk = fb.read(sz)
+                if sha256_bytes(bak_chunk) == ip["clean_sha256"]:
+                    base_chunk = bak_chunk
+            buf = bytearray(base_chunk)
+            for h in ip["hunks"]:
+                o = h["offset"]
+                patched = bytes.fromhex(h["patched"])
+                buf[o : o + len(patched)] = patched
+            action_tag = "UPGRADED v1->v2"
+        else:
             raise RuntimeError(
                 f"{real_name} in {img_p.name} has unexpected SHA-256 ({cur_sha}); "
                 f"expected clean ({ip['clean_sha256']})."
             )
-
-        if not img_bak.exists():
-            if dry_run:
-                print(f"[DRY-RUN] Would create backup {img_p.name}.bak")
-            else:
-                print(f"[BACKUP] Copying {img_p.name} -> {img_bak.name} (247 MB)...")
-                shutil.copy2(img_p, img_bak)
-
-        buf = bytearray(cur_chunk)
-        for h in ip["hunks"]:
-            o = h["offset"]
-            orig = bytes.fromhex(h["orig"])
-            patched = bytes.fromhex(h["patched"])
-            if len(orig) != len(patched) or bytes(buf[o : o + len(orig)]) != orig:
-                raise RuntimeError(f"Original bytes mismatch in {ip['id']} ({real_name}) at 0x{o:x}")
-            buf[o : o + len(patched)] = patched
 
         new_sha = sha256_bytes(bytes(buf))
         if new_sha != ip["patched_sha256"]:
             raise RuntimeError(f"Post-patch SHA-256 mismatch for {real_name}: {new_sha}")
 
         if dry_run:
-            print(f"[DRY-RUN] Would patch {real_name} in {img_p.name} (sha256={new_sha[:12]}...)")
+            print(f"[DRY-RUN] Would patch {real_name} in {img_p.name} ({action_tag}, sha256={new_sha[:12]}...)")
         else:
             with img_p.open("r+b") as f:
                 f.seek(off)
                 f.write(buf)
                 f.flush()
                 os.fsync(f.fileno())
-            print(f"  [PATCH] {ip['id']:14s} -> OK ({real_name}, sha256={new_sha[:12]}...)")
+            print(f"  [PATCH] {ip['id']:20s} -> {action_tag} ({real_name}, sha256={new_sha[:12]}...)")
 
 
-def apply_configs(manifest: dict, game_dir: Path, selected: set[str], dry_run: bool) -> None:
-    for cfg in manifest["configs"]:
+def apply_data_patches(manifest: dict, game_dir: Path, selected: Set[str], dry_run: bool) -> None:
+    for dp in manifest.get("data_patches", []):
+        if dp["id"] not in selected:
+            continue
+        dp_path = resolve_ci_path(game_dir, dp["path"])
+        if dp_path is None:
+            raise RuntimeError(f"Missing {dp['path']} in {game_dir}")
+
+        raw = dp_path.read_bytes()
+        cur_sha = sha256_bytes(raw)
+        orig_b = dp["orig"].encode("latin1")
+        patched_b = dp["patched"].encode("latin1")
+
+        if cur_sha == dp["patched_sha256"] or (patched_b in raw and orig_b not in raw):
+            print(f"  [PATCH] {dp['id']:20s} -> already applied ({dp['path']})")
+            continue
+
+        cnt = raw.count(orig_b)
+        if cnt != 1:
+            raise RuntimeError(
+                f"Expected 1 matching line for {dp['id']} in {dp['path']}, found {cnt} (sha256={cur_sha})."
+            )
+
+        bak = dp_path.with_name(dp_path.name + ".bak")
+        if not bak.exists():
+            if dry_run:
+                print(f"[DRY-RUN] Would create backup {dp_path.name}.bak")
+            else:
+                shutil.copy2(dp_path, bak)
+                print(f"[BACKUP] Created {dp_path.name}.bak (sha256={cur_sha[:12]}...)")
+
+        updated = raw.replace(orig_b, patched_b, 1)
+        if cur_sha == dp["clean_sha256"] and sha256_bytes(updated) != dp["patched_sha256"]:
+            raise RuntimeError(f"Post-patch SHA-256 mismatch for {dp['path']}")
+
+        if dry_run:
+            print(f"[DRY-RUN] Would patch {dp['path']} ({dp['id']})")
+        else:
+            atomic_write(dp_path, updated)
+            print(f"  [PATCH] {dp['id']:20s} -> OK ({dp['path']})")
+
+
+def apply_configs(manifest: dict, game_dir: Path, selected: Set[str], dry_run: bool) -> None:
+    for cfg in manifest.get("configs", []):
         if cfg["id"] not in selected:
             continue
         src = SCRIPT_DIR / cfg["source"]
@@ -599,7 +850,7 @@ def apply_configs(manifest: dict, game_dir: Path, selected: set[str], dry_run: b
         dst = existing if existing is not None else (game_dir / cfg["target"])
         if dst.is_file():
             if dst.read_bytes() == src_bytes:
-                print(f"  [CONF ] {cfg['target']:14s} -> already up to date")
+                print(f"  [CONF ] {cfg['target']:20s} -> already up to date")
                 continue
             bak = dst.with_name(dst.name + ".bak")
             if not bak.exists():
@@ -612,7 +863,7 @@ def apply_configs(manifest: dict, game_dir: Path, selected: set[str], dry_run: b
             print(f"[DRY-RUN] Would install {cfg['target']}")
         else:
             dst.write_bytes(src_bytes)
-            print(f"  [CONF ] {cfg['target']:14s} -> installed")
+            print(f"  [CONF ] {cfg['target']:20s} -> installed")
 
 
 def main() -> int:
@@ -623,7 +874,9 @@ def main() -> int:
     parser.add_argument("--list", action="store_true", help="List all available patches and configs")
     parser.add_argument("--only", action="append", help="Comma-separated list of patch IDs to install")
     parser.add_argument("--skip", action="append", help="Comma-separated list of patch IDs to skip")
-    parser.add_argument("--with-dxvk", action="store_true", help="Also install dxvk.conf (useful for Proton or Windows DXVK)")
+    parser.add_argument(
+        "--with-dxvk", action="store_true", help="Also install dxvk.conf (useful for Proton or Windows DXVK)"
+    )
     parser.add_argument("--no-dxvk", action="store_true", help="Skip installing dxvk.conf")
     parser.add_argument("--dry-run", action="store_true", help="Check files and show planned changes without writing")
     parser.add_argument("--verify", action="store_true", help="Inspect current patch and backup status")
@@ -675,6 +928,7 @@ def main() -> int:
     try:
         apply_exe_patches(manifest, game_dir, selected, args.dry_run)
         apply_img_patches(manifest, game_dir, selected, args.dry_run)
+        apply_data_patches(manifest, game_dir, selected, args.dry_run)
         apply_configs(manifest, game_dir, selected, args.dry_run)
     except Exception as exc:
         print(f"\nERROR: {exc}")

@@ -1,55 +1,109 @@
-# GTA Vice City Stories 20th Anniversary Edition — Community Patches & Fixes
+<div align="center">
 
-Кроссплатформенный (Windows & Linux / SteamOS / Proton) набор бинарных патчей, исправлений анимации и оптимизационных конфигов для **GTA Vice City Stories 20th Anniversary Edition** (`re3` / `reVCS` PC-порт).
+<img src="assets/banner.png" alt="GTA Vice City Stories 20th Anniversary Edition — Community Patches & Fixes" width="100%">
 
-> Репозиторий **не содержит** оригинальных или защищённых авторским правом файлов игры (`gta_vcs.exe`, `gta3.img` и т.д.). Патчер модифицирует ваши локальные файлы с предварительным созданием `.bak`-бэкапов.
+<br>
+
+# GTA Vice City Stories 20th Anniversary Edition
+### Community Patches & Fixes
+
+[![Version](https://img.shields.io/badge/release-v2.0.0-FF2A85?style=for-the-badge)](https://github.com/ArchBWT/gta-vcs-20th-patches)
+[![Builds](https://img.shields.io/badge/builds-x64__fast__fix2%20%7C%20Dec%2014-00D9FF?style=for-the-badge&labelColor=130F26)](#контрольные-суммы-и-резервные-копии)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%2F%20Proton-2EEBA8?style=for-the-badge&labelColor=130F26)](#установка-на-windows)
+[![License](https://img.shields.io/badge/license-MIT-FFC648?style=for-the-badge&labelColor=130F26)](LICENSE)
+
+*Неофициальный кроссплатформенный набор бинарных исправлений, правок оружия/анимаций и конфигов в духе SilentPatch для PC-порта `re3`/`reVCS`.*
+
+**[Возможности](#-что-включено)** • **[Визуальная сводка](#-визуальная-сводка-патчей)** • **[Windows](#-установка-на-windows)** • **[Linux / Proton](#-установка-на-linux--steamos--proton)** • **[Технические детали](#-технические-детали-under-the-hood)** • **[Steam Art](#-бонус-оформление-библиотеки-steam)** • **[English](#-english-quick-start)**
+
+</div>
+
+---
+
+> **Важно:** Репозиторий **не содержит** оригинальных или защищённых авторским правом файлов игры (`gta_vcs.exe`, `gta3.img`, `weapon.dat` и т.д.). Патчер модифицирует ваши локальные файлы по точным сигнатурам и SHA-256, предварительно создавая резервные копии `.bak`.
+
+---
+
+## Visual Summary / Визуальная сводка патчей
+
+<div align="center">
+  <img src="assets/showcase_features.png" alt="Technical visual summary of GTA VCS 20th Anniversary Edition v2.0.0 patches" width="100%">
+</div>
 
 ---
 
 ## Что включено
 
-| ID | Компонент | Что исправляет |
-|---|---|---|
-| `corona-scale` | **Масштабирование бликов (SilentPatch #86)** | Исправляет древний баг движка RenderWare: блики солнца и мигалок больше не становятся крошечными и тусклыми на 1440p / 4K. |
-| `psp-water` | **Фикс зелёной воды с фильтром PSP** | Исправляет парсер `TIMECYCPSP.DAT`: колонки цвета воды больше не перезаписываются мусором при включённом `PSP Color Filter`. |
-| `draw-distance` | **Увеличенная дальность отрисовки (1.5x)** | Увеличивает множитель дальности появления и отрисовки трафика, педов и объектов, уменьшая pop-in перед камерой. |
-| `light-trails` | **Корректная ширина Light Trails** | Сужает горизонтальный шлейф фар и фонарей с `6.5x` до `3.5x`. |
-| `aim-strafe` | **WASD и стрейф в прицеливании** | Разблокирует движение во все 4 стороны (`W/A/S/D`) при прицеливании и стрельбе от третьего лица. |
-| `pistol-recoil` | **Плавная отдача Beretta (`colt45_fire`)** | Заменяет дёрганую анимацию отдачи пистолета в `Models/gta3.img` на плавную стрельбу с одной руки без рывков. |
-| `alsoft` | **OpenAL Soft (`alsoft.ini`)** | Низкая задержка звука и устранение треска (`drivers = wasapi`, `hrtf = false`, `periods = 3`, `period_size = 512`). |
-| `dxvk` | **DXVK (`dxvk.conf`)** | 16x анизотропная фильтрация, `maxFrameLatency = 1`, `maxFrameRate = 58` (на Linux/Proton по умолчанию, на Windows через `--with-dxvk` / `-WithDxvk`). |
+Патчер автоматически определяет вашу сборку `gta_vcs.exe` (**`x64_fast_fix2` от 16 декабря** или **релиз от 14 декабря**) и применяет совместимые исправления.
+
+### Графика и погода
+
+| ID | Патч | Описание | Совместимость |
+| :--- | :--- | :--- | :---: |
+| `corona-scale` | **Масштабирование бликов (SilentPatch #86)** | Исправляет баг RenderWare: блики солнца и мигалок больше не становятся крошечными и тусклыми на 1440p / 4K. | Все сборки |
+| `psp-water` | **Фикс зелёной воды с PSP-фильтром** | Исправляет парсер `TIMECYCPSP.DAT`: колонки цвета воды больше не перезаписываются мусором при включённом `PSP Color Filter`. | Все сборки |
+| `draw-distance` | **Дальность отрисовки 1.5×** | Увеличивает дистанцию спавна и прорисовки трафика, педов и объектов, уменьшая заметный pop-in перед камерой. | Все сборки |
+| `light-trails` | **Ширина Light Trails** | Сужает горизонтальный шлейф фар и фонарей (`6.0× → 3.0×` на `x64_fast_fix2`, `6.5× → 3.5×` на Dec 14 Release). | Все сборки |
+| `rain-camera-fix` | **Дождь 360° при вращении камеры** | Убирает отключение дождя при быстром повороте камеры, удерживает 35 полотен дождя в поле зрения и включает `CULLNONE` в ветке PSP/PS2-фильтра. | `x64_fast_fix2` |
+
+### Управление и оружие
+
+| ID | Патч | Описание | Совместимость |
+| :--- | :--- | :--- | :---: |
+| `aim-strafe` | **Стрейф `WASD` в прицеливании** | Разблокирует движение во все 4 стороны (`W/A/S/D`) вместо движения только вперёд при прицеливании и стрельбе. | Все сборки |
+| `all-weapons-strafe` | **Стрейф и ПКМ для всего огнестрела** | Разблокирует прицеливание на ПКМ и 4-сторонний стрейф для всех стволов (AK47/Kruger, M16, Uzi, MP5, Python, дробовики, M249, Minigun, огнемёт, Skorpion), включая Rampage. Убирает «заморозку» ног в стоячих анимациях стрельбы и перезарядки. | `x64_fast_fix2` |
+| `pistol-recoil` | **Плавная отдача Beretta (`colt45_fire` v2)** | Смягчает дёрганую отдачу пистолета в `Models/gta3.img` с сохранением удержания одной рукой (`UpperArm 13.9° → 4.9°`, `ForeArm 36.0° → 10.8°`, `Hand 25.2° → 8.8°`). Автоматически обновляет патч v1 → v2. | Все сборки |
+| `skorpion-aim` | **Ровный Skorpion при беге** | Добавляет флаг `WEAPONFLAG_CANAIM_WITHARM` (`0x80`) в `Data/weapon.dat` (`28040 → 280C0`), как у Ingram и Beretta — убирает задирание ствола вниз во время бега. | Все сборки |
+
+### Производительность и звук
+
+| ID | Конфиг | Описание | По умолчанию |
+| :--- | :--- | :--- | :---: |
+| `alsoft` | **`alsoft.ini` (OpenAL Soft)** | `drivers = wasapi`, `hrtf = false`, `periods = 3`, `period_size = 512` — убирает треск и снижает задержку звука. | Win & Linux |
+| `dxvk` | **`dxvk.conf` (DXVK)** | `16×` анизотропная фильтрация, `maxFrameLatency = 1`, `maxFrameRate = 58` (стабильная физика движка ≤ 60 FPS). | Linux (`--with-dxvk` на Win) |
 
 ---
 
-## Установка на Windows (Python не требуется)
+## Установка на Windows
 
-1. Скачайте репозиторий (`Code -> Download ZIP` или `git clone`) и распакуйте архив.
+**Python не требуется** — скрипт `install.bat` запускает встроенный PowerShell (`install.ps1`, совместим с PowerShell 5.1 и 7+).
+
+1. Скачайте релиз / архив (`Code → Download ZIP`) или клонируйте репозиторий:
+   ```bat
+   git clone https://github.com/ArchBWT/gta-vcs-20th-patches.git
+   ```
 2. **Закройте игру**, если она запущена.
-3. Запустите **`install.bat`** двойным кликом (или положите файлы в папку с игрой / выберите папку при запросе).
-   - Скрипт сам найдёт папку с `gta_vcs.exe` (или попросит указать её), проверит SHA-256 контрольные суммы, создаст бэкапы `gta_vcs.exe.bak` и `Models\gta3.img.bak` и применит все улучшения.
+3. Запустите **`install.bat`** двойным кликом.
+   - Установщик сам найдёт папку с `gta_vcs.exe` (или откроет выбор папки), определит сборку (`x64_fast_fix2` или Dec 14 Release), создаст `.bak`-бэкапы и установит патчи.
 
-### Примеры команд в PowerShell / CMD (Windows)
+### Полезные команды (CMD / PowerShell)
+
 ```bat
-REM Установить все патчи (+ dxvk.conf, если используете DXVK на Windows)
+REM Установить всё, включая dxvk.conf (если используете DXVK на Windows)
 install.bat -WithDxvk
 
-REM Проверить статус установленных патчей и бэкапов
+REM Проверить статус всех патчей, конфигов и резервных копий
 install.bat -Verify
 
-REM Откатить все изменения из .bak бэкапов
+REM Пробный запуск без записи на диск
+install.bat -DryRun
+
+REM Показать список всех патчей и ID
+install.bat -List
+
+REM Установить только выбранные патчи или пропустить ненужные
+install.bat -Only corona-scale,psp-water,rain-camera-fix
+install.bat -Skip draw-distance
+
+REM Полностью откатить все изменения из .bak-бэкапов
 install.bat -Restore
-
-REM Установить только выбранные патчи
-install.bat -Only corona-scale,psp-water,draw-distance
 ```
-
-*(Если на Windows установлен Python 3, также можно использовать `python patcher.py` с теми же флагами `--verify`, `--restore`, `--only`.)*
 
 ---
 
 ## Установка на Linux / SteamOS / Proton
 
-Требуется только стандартный `python3` (дополнительные пакеты не нужны).
+Требуется только стандартный **`python3`** (без сторонних зависимостей).
 
 ```bash
 git clone https://github.com/ArchBWT/gta-vcs-20th-patches.git
@@ -57,24 +111,25 @@ cd gta-vcs-20th-patches
 ./install.sh
 ```
 
-Скрипт автоматически просканирует префиксы Steam Proton (`~/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/...`) и текущую директорию, создаст бэкапы `.bak` и установит патчи вместе с `alsoft.ini` и `dxvk.conf`.
+Скрипт автоматически просканирует префиксы Steam Proton (`~/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/...`) и Wine, определит сборку `gta_vcs.exe`, сохранит `.bak`-бэкапы и установит патчи вместе с `alsoft.ini` и `dxvk.conf`.
 
 ### Полезные команды (Linux)
+
 ```bash
-# Указать путь к папке игры вручную
+# Указать путь к игре вручную
 ./install.sh --game-dir "/path/to/GTA Vice City Stories 20th Anniversary Edition"
 
-# Показать список всех патчей
+# Показать все доступные патчи и совместимость
 ./install.sh --list
 
-# Проверить статус патчей и хеши
+# Проверить статус и SHA-256 установленных файлов
 ./install.sh --verify
 
-# Пробный запуск без записи на диск
+# Пробный запуск без изменений
 ./install.sh --dry-run
 
-# Выборочная установка или пропуск отдельных патчей
-./install.sh --only corona-scale,psp-water
+# Выборочная установка / пропуск
+./install.sh --only corona-scale,psp-water,all-weapons-strafe,rain-camera-fix
 ./install.sh --skip draw-distance
 
 # Полный откат к оригинальным файлам
@@ -82,25 +137,113 @@ cd gta-vcs-20th-patches
 ```
 
 ### Рекомендуемые параметры запуска в Steam (Linux + Proton)
-Чтобы DXVK гарантированно подхватил настройки из `dxvk.conf` даже при обновлении Proton:
+
+Чтобы настройки DXVK применялись даже после обновлений Proton:
+
 ```text
 DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9.samplerAnisotropy=16;d3d9.maxFrameLatency=1" %command%
 ```
-*(Если у вас не VRR-монитор 60Hz, измените `58` на желаемый лимит FPS ≤ 60 — физика движка работает стабильнее всего до 60 FPS.)*
+
+> Физика и скрипты `re3`/`reVCS` работают стабильнее всего при FPS ≤ 60. Если у вас не 60 Hz VRR-дисплей, выставьте желаемый лимит до `60`.
 
 ---
 
-## Безопасность и откат
+## Технические детали (Under the Hood)
 
-- Перед первой модификацией создаются резервные копии `gta_vcs.exe.bak` и `Models/gta3.img.bak`. Существующие `.bak`-файлы **никогда не перезаписываются**.
-- Патчер проверяет точные SHA-256 и байтовые сигнатуры перед записью и отказывается запускаться, если `gta_vcs.exe` сейчас запущен.
-- Целевой бинарник: `gta_vcs.exe` (чистый SHA-256: `d16a43d5110f569f1c2b01daba7b0921e146a375d97525ae03c8c08f562fc947`).
+<details>
+<summary><b>Раскрыть подробное описание бинарных хуков и исправлений (`x64_fast_fix2`)</b></summary>
+
+<br>
+
+- **`corona-scale` (`0x1407c6093` → `0x1403b3020`):**
+  Заменяет константный размер блика `4.0f * size` на `((float)RsGlobal.maximumHeight * 4.0f / 448.0f) * size` (опорное разрешение PS2 448p).
+- **`psp-water` (`0x140853f88` → `0x1403b3060`):**
+  В парсере `TIMECYCPSP.DAT` обнуляет хвостовые поля и корректно сдвигает 17 столбцов данных, предотвращая порчу цвета воды.
+- **`draw-distance` (`0x1405c7042` → `0x1403b30e0`):**
+  Умножает базовую дистанцию появления/отрисовки на `1.5f` перед сохранением в переменные мира.
+- **`light-trails` (`0x1407c5b6a`):**
+  Перенаправляет загрузку горизонтального множителя ширины с `6.0f` (`0x140b261b4`) на `3.0f` (`0x140b261a0`).
+- **`aim-strafe` (`0x1407ac79c`, `0x1407081bf`, `0x14070d837`, `0x1407ac652`, `0x1407ac4cf`):**
+  Снимает принудительное обнуление боковой скорости и блокировку поворота/стрейфа в `PlayerControlZelda` и `CPed::CanStrafe`.
+- **`all-weapons-strafe`:**
+  1. `CPlayerPed::ProcessPlayerWeapon` (`0x1407b02eb` → `0x1403b3200`): проверка ПКМ использует `WEAPONFLAG_CANAIM` (`0x40`) вместо `WEAPONFLAG_CANAIM_WITHARM` (`0x80`), исключая снайперские винтовки (`slot == 8`).
+  2. Оба вызова `CAnimBlendAssocGroup::CreateAssociations` (`0x1403da1b8`, до `RpClumpDestroy`, и `0x1403da4a0` → `0x1403b32c0`): один раз при загрузке IFP обнуляют `sequence` для нижних костей (`j == 0` Root, `1` Pelvis, `2` Spine, `41..43` L Leg, `51..53` R Leg) у стоячих анимаций стрельбы (`0xd6`) и перезарядки (`0xd8`) только в группах огнестрела `0x0d..0x14` и `0x17`. Ближний бой, гранаты, снайперки, ракетомёт, BMX и анимации приседа не затрагиваются.
+- **`rain-camera-fix` (`CWeather::RenderRainStreaks`):**
+  1. `0x140871c9c`: `76 05 → eb 05` — обходит отсечение `TheCamera.m_fCameraMovement > 1.75f` (среднее за 4 кадра).
+  2. `0x140871e48` → `0x1403b33d0`: переносит 35 полотен дождя (`0x142546ed0`, шаг `0x1c`) обратно перед камерой (`fwd ∈ [0.5, 16.0]`, `side ∈ [-9.0, 9.0]`), обновляя и `curPos`, и базовую позицию. Используются только volatile-регистры Win64 (`rax, rcx, rdx, xmm0..xmm5`); при взгляде строго вверх/вниз (`fx² + fy² < 0.04`) перенос пропускается.
+  3. `0x14087222a` → `0x1403b33b0`: принудительно выставляет `RwRenderStateSet(rwRENDERSTATECULLMODE, rwCULLMODECULLNONE)` перед отрисовкой дождя (исправляет пропуск в ветке PSP/PS2-фильтра).
+- **`pistol-recoil` (`Models/gta3.img` → `colt45.ifp`):**
+  SLERP-масштабирование ключевых кадров `t = 0.5000` / `0.5333` от позы прицеливания `t = 0.4667` с сохранением единичной нормы кватернионов (`1.000000`):
+
+  | Кость | Кадр | v1 | v2 (текущая) |
+  | :--- | :---: | :---: | :---: |
+  | `R UpperArm` | `t = 0.5000` (`0x307c`) | `13.85°` | **`4.85°`** |
+  | `R ForeArm` | `t = 0.5000` (`0x31d8`) | `36.02°` | **`10.81°`** |
+  | `R Hand` (пик) | `t = 0.5000` (`0x330c`) | `25.22°` | **`8.83°`** |
+  | `R Hand` (возврат) | `t = 0.5333` (`0x3320`) | `12.61°` | **`4.41°`** |
+
+- **`skorpion-aim` (`Data/weapon.dat`):**
+  В строке `Skorpion` флаги изменены с `28040` на `280C0` (`+ WEAPONFLAG_CANAIM_WITHARM`), чтобы `CPedIK` компенсировал наклон корпуса вперёд при беге (`run_1armed`) при использовании `player_TEC_fire`.
+
+</details>
+
+---
+
+## Бонус: оформление библиотеки Steam
+
+В папке [`assets/steam-grid/`](assets/steam-grid/) лежит готовый набор графики для красивой страницы игры в Steam (всё, что нужно для Non-Steam ярлыка):
+
+<div align="center">
+  <img src="assets/cover.png" alt="GTA Vice City Stories Steam Grid Cover" width="70%">
+</div>
+
+| Файл | Назначение в Steam | Размер |
+| :--- | :--- | :---: |
+| [`hero.png`](assets/steam-grid/hero.png) | Фон страницы игры (Hero Banner) | `3840×1240` |
+| [`logo.png`](assets/steam-grid/logo.png) | Прозрачный логотип поверх фона | `739×708` |
+| [`grid.png`](assets/steam-grid/grid.png) | Горизонтальная обложка (Grid) | `920×430` |
+| [`poster.png`](assets/steam-grid/poster.png) | Вертикальный постер в библиотеке | `600×900` |
+| [`icon.png`](assets/steam-grid/icon.png) | Иконка ярлыка | `512×512` |
+
+---
+
+## Контрольные суммы и резервные копии
+
+Существующие `.bak`-файлы **никогда не перезаписываются**. Перед записью патчер проверяет, что `gta_vcs.exe` не запущен, и записывает файлы атомарно.
+
+| Файл / Сборка | Чистый SHA-256 | Бэкап |
+| :--- | :--- | :--- |
+| `gta_vcs.exe` (**`x64_fast_fix2`**, 16 дек.) | `e8805d4fbb57817c6f020e9368e079344eae70d9c0323878696f123d7b4f88b7` | `gta_vcs.exe.fast_fix2.bak` |
+| `gta_vcs.exe` (**Dec 14 Release**) | `d16a43d5110f569f1c2b01daba7b0921e146a375d97525ae03c8c08f562fc947` | `gta_vcs.exe.bak` |
+| `Models/gta3.img :: colt45.ifp` | `9c4a954142d5341f8cec75a1fe7d4f916db2cc5a153ce9808a796cc55299d88b` | `Models/gta3.img.bak` |
+| `Data/weapon.dat` | `4ac9d8728379c97bae46b42c876f6ae79293818f785a94069c6c6a8f202d66da` | `Data/weapon.dat.bak` |
+
+*После установки всех патчей `v2.0.0` на `x64_fast_fix2`:*
+- `gta_vcs.exe`: `46f14ae40b75f33ec6c11719a3b86cb184f2a8a90842c15212e78f05b73480e7`
+- `colt45.ifp`: `d0d06fe1e3ad37ff46dec7089c088b0c1c001b32f58632d7a9d240f8b8bb5b20`
+- `Data/weapon.dat`: `206adc659f424329e6a564f7e9b9466085566628835ffca001a9f4a6a3e669c7`
+
+---
+
+## Changelog
+
+### v2.0.0
+- Добавлена полная поддержка сборки **`x64_fast_fix2` (16 декабря)** с автоопределением и безопасным сохранением `Dec 14 Release`.
+- Добавлен патч **`all-weapons-strafe`**: ПКМ-прицеливание и 4-сторонний стрейф для всего огнестрела + снятие «заморозки» ног в анимациях стрельбы и перезарядки (включая Rampage).
+- Добавлен патч **`rain-camera-fix`**: дождь больше не пропадает при вращении камеры на 360° (убрана отсечка по скорости, перенос полотен в поле зрения, `CULLNONE` в ветке PSP/PS2).
+- Обновлён **`pistol-recoil` → v2**: мягкая отдача Beretta (~3× тише рывок) с автоматическим апгрейдом v1 → v2.
+- Добавлен **`skorpion-aim`**: исправлен наклон Skorpion вниз при беге (`Data/weapon.dat`: `28040 → 280C0`).
+- Добавлены оформление репозитория, визуальные диаграммы (`assets/showcase_features.png`) и набор обложек Steam Library (`assets/steam-grid/`).
+
+### v1.0.0
+- Первый релиз: `corona-scale`, `psp-water`, `draw-distance`, `light-trails`, `aim-strafe`, `pistol-recoil` (v1), `alsoft.ini` и `dxvk.conf` для `Dec 14 Release`.
 
 ---
 
 ## English Quick Start
 
-Cross-platform binary patches, recoil fix, and audio/DXVK configs for **GTA Vice City Stories 20th Anniversary Edition** (no game files included).
+Cross-platform binary patches, animation/weapon fixes, and audio/DXVK configs for **GTA Vice City Stories 20th Anniversary Edition** (no copyrighted game files included). Supports both **`x64_fast_fix2` (Dec 16)** and **Dec 14 Release** builds automatically.
 
-- **Windows (no Python needed):** Double-click `install.bat`, or run `install.bat -Verify` / `install.bat -Restore` / `install.bat -WithDxvk`.
-- **Linux / SteamOS / Proton:** Run `./install.sh` (requires Python 3; auto-detects Steam `compatdata` folders). Run `./install.sh --list` for all flags and patch IDs.
+- **Windows (no Python required):** Double-click `install.bat`, or run `install.bat -Verify` / `install.bat -Restore` / `install.bat -WithDxvk` / `install.bat -List`.
+- **Linux / SteamOS / Proton (Python 3 stdlib):** Run `./install.sh` (auto-detects Steam `compatdata` folders). Run `./install.sh --list`, `--verify`, or `--restore`.
+- **Key v2.0.0 fixes:** SilentPatch-style corona scaling, PSP filter green water fix, 1.5× draw distance, slimmer light trails, 4-way aiming/strafing for **all firearms** (with upper-body-only standing fire/reload animations), softer one-handed Beretta recoil (v2), level Skorpion aim while running, and 360° rain camera wrapping + `CULLNONE`.
