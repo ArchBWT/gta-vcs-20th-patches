@@ -14,21 +14,13 @@
 
 *Неофициальный кроссплатформенный набор бинарных исправлений, правок оружия/анимаций и конфигов в духе SilentPatch для PC-порта `re3`/`reVCS`.*
 
-**[Возможности](#-что-включено)** • **[Визуальная сводка](#-визуальная-сводка-патчей)** • **[Windows](#-установка-на-windows)** • **[Linux / Proton](#-установка-на-linux--steamos--proton)** • **[Технические детали](#-технические-детали-under-the-hood)** • **[Steam Art](#-бонус-оформление-библиотеки-steam)** • **[English](#-english-quick-start)**
+**[Возможности](#-что-включено)** • **[Windows](#-установка-на-windows)** • **[Linux / Proton](#-установка-на-linux--steamos--proton)** • **[Технические детали](#-технические-детали-under-the-hood)** • **[Steam Art](#-бонус-оформление-библиотеки-steam)** • **[English](#-english-quick-start)**
 
 </div>
 
 ---
 
 > **Важно:** Репозиторий **не содержит** оригинальных или защищённых авторским правом файлов игры (`gta_vcs.exe`, `gta3.img`, `weapon.dat` и т.д.). Патчер модифицирует ваши локальные файлы по точным сигнатурам и SHA-256, предварительно создавая резервные копии `.bak`.
-
----
-
-## Visual Summary / Визуальная сводка патчей
-
-<div align="center">
-  <img src="assets/showcase_features.png" alt="Technical visual summary of GTA VCS 20th Anniversary Edition v2.0.0 patches" width="100%">
-</div>
 
 ---
 
@@ -233,7 +225,7 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 - Добавлен патч **`rain-camera-fix`**: дождь больше не пропадает при вращении камеры на 360° (убрана отсечка по скорости, перенос полотен в поле зрения, `CULLNONE` в ветке PSP/PS2).
 - Обновлён **`pistol-recoil` → v2**: мягкая отдача Beretta (~3× тише рывок) с автоматическим апгрейдом v1 → v2.
 - Добавлен **`skorpion-aim`**: исправлен наклон Skorpion вниз при беге (`Data/weapon.dat`: `28040 → 280C0`).
-- Добавлены оформление репозитория, визуальные диаграммы (`assets/showcase_features.png`) и набор обложек Steam Library (`assets/steam-grid/`).
+- Добавлены оформление репозитория и набор обложек Steam Library (`assets/steam-grid/`).
 
 ### v1.0.0
 - Первый релиз: `corona-scale`, `psp-water`, `draw-distance`, `light-trails`, `aim-strafe`, `pistol-recoil` (v1), `alsoft.ini` и `dxvk.conf` для `Dec 14 Release`.
