@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Cross-platform patcher for GTA Vice City Stories 20th Anniversary Edition.
-Supports Windows and Linux / SteamOS (Proton) using patches.json (v2.0.0).
-Supports both x64_fast_fix2 (Dec 16) and Dec 14 Release builds.
+Supports Windows and Linux / SteamOS (Proton) using patches.json (v2.1.0).
+Supports both x64_fast_fix2 (Dec 16) and Dec 14 Release builds, with automatic
+bundled upgrade from Dec 14 Release to x64_fast_fix2.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -261,6 +263,29 @@ def get_exe_builds(manifest: dict) -> List[dict]:
     ]
 
 
+def get_bundled_upgrade_build(manifest: dict) -> Optional[dict]:
+    for b in get_exe_builds(manifest):
+        if b.get("bundled_upgrade"):
+            return b
+    return None
+
+
+def load_bundled_exe(build: dict) -> bytes:
+    up = build["bundled_upgrade"]
+    zpath = SCRIPT_DIR / up["zip_path"]
+    if not zpath.is_file():
+        raise RuntimeError(f"Missing bundled build archive: {zpath}")
+    with zipfile.ZipFile(zpath, "r") as zf:
+        raw = zf.read(up["entry_name"])
+    got = sha256_bytes(raw)
+    if got != build["clean_sha256"]:
+        raise RuntimeError(
+            f"Bundled {up['entry_name']} in {zpath.name} SHA-256 mismatch: "
+            f"got {got}, expected {build['clean_sha256']}"
+        )
+    return raw
+
+
 def find_clean_backup(exe_path: Path, build: dict) -> Optional[Path]:
     for name in build.get("backup_candidates", []):
         cand = resolve_ci_path(exe_path.parent, name)
@@ -319,6 +344,9 @@ def all_patch_ids(manifest: dict) -> List[str]:
             seen.add(pid)
             ids.append(pid)
 
+    up_build = get_bundled_upgrade_build(manifest)
+    if up_build is not None:
+        push(up_build["bundled_upgrade"]["id"])
     for b in get_exe_builds(manifest):
         for p in b["patches"]:
             push(p["id"])
@@ -348,6 +376,9 @@ def resolve_selection(
         selected = set(only_ids)
     else:
         selected = set()
+        up_build = get_bundled_upgrade_build(manifest)
+        if up_build is not None:
+            selected.add(up_build["bundled_upgrade"]["id"])
         for b in get_exe_builds(manifest):
             for p in b["patches"]:
                 selected.add(p["id"])
@@ -375,6 +406,13 @@ def cmd_list(manifest: dict) -> int:
     print("Supported executable builds:")
     for b in builds:
         print(f"  - {b['id']:16s} {b['name']} (clean sha256={b['clean_sha256'][:12]}...)")
+
+    up_build = get_bundled_upgrade_build(manifest)
+    if up_build is not None:
+        up = up_build["bundled_upgrade"]
+        print("\n[Build upgrade -> gta_vcs.exe]")
+        print(f"  {up['id']:20s} {up['name']} [default: on; skip with --skip {up['id']}]")
+        print(f"  {'':20s} {up['description']}")
 
     print("\n[Executable patches -> gta_vcs.exe]")
     seen: Dict[str, Tuple[dict, List[str]]] = {}
@@ -530,6 +568,9 @@ def cmd_restore(manifest: dict, game_dir: Path, dry_run: bool) -> int:
             print(f"  [RESTORED] gta_vcs.exe from {exe_bak.name}")
         else:
             print(f"  [DRY-RUN] Would restore gta_vcs.exe from {exe_bak.name}")
+        dec14_bak = resolve_ci_path(game_dir, "gta_vcs.exe.bak")
+        if dec14_bak is not None and dec14_bak.resolve() != exe_bak.resolve():
+            print(f"  [INFO] Original backup is also preserved at {dec14_bak.name}")
     else:
         print("  [SKIP] No size-matching clean backup found for gta_vcs.exe")
 
@@ -646,6 +687,36 @@ def apply_exe_patches(manifest: dict, game_dir: Path, selected: Set[str], dry_ru
         )
 
     print(f"[EXE] Detected build: {build['id']} ({build['name']})")
+
+    upgraded = False
+    base_bytes: Optional[bytes] = None
+    up_build = get_bundled_upgrade_build(manifest)
+    if up_build is not None and up_build["bundled_upgrade"]["id"] in selected:
+        up_id = up_build["bundled_upgrade"]["id"]
+        if build["id"] != up_build["id"]:
+            if mode == "clean" and bak_path is None:
+                orig_bak = pick_new_backup_path(exe_path, build)
+                if dry_run:
+                    print(f"[DRY-RUN] Would back up original {build['id']} -> {orig_bak.name}")
+                else:
+                    shutil.copy2(exe_path, orig_bak)
+                    print(f"[BACKUP] Saved original {build['id']} -> {orig_bak.name} (sha256={cur_sha[:12]}...)")
+            up_bytes = load_bundled_exe(up_build)
+            if find_clean_backup(exe_path, up_build) is None:
+                up_bak = pick_new_backup_path(exe_path, up_build)
+                if dry_run:
+                    print(f"[DRY-RUN] Would save clean {up_build['id']} backup -> {up_bak.name}")
+                else:
+                    atomic_write(up_bak, up_bytes)
+                    print(f"[BACKUP] Saved clean {up_build['id']} -> {up_bak.name} (sha256={up_build['clean_sha256'][:12]}...)")
+            print(f"  [UPGRADE] {up_id:20s} -> Upgrading gta_vcs.exe to {up_build['name']}")
+            build = up_build
+            mode = "clean"
+            base_bytes = up_bytes
+            upgraded = True
+        else:
+            print(f"  [UPGRADE] {up_id:20s} -> already on {build['id']}")
+
     build_patch_ids = {p["id"] for p in build["patches"]}
     all_exe_ids = set()
     for b in get_exe_builds(manifest):
@@ -656,7 +727,7 @@ def apply_exe_patches(manifest: dict, game_dir: Path, selected: Set[str], dry_ru
         print(f"  [INFO ] {pid:20s} -> skipped (not supported on {build['id']} build)")
 
     chosen_patches = [p for p in build["patches"] if p["id"] in selected]
-    if not chosen_patches:
+    if not chosen_patches and not upgraded:
         print("[EXE] No applicable executable patches selected; skipping gta_vcs.exe.")
         return
 
@@ -664,7 +735,9 @@ def apply_exe_patches(manifest: dict, game_dir: Path, selected: Set[str], dry_ru
     vp = build.get("pe_text_vsize_patch")
     needs_vsize = vp is not None and any(p.get("uses_cave") for p in chosen_patches)
 
-    if mode == "clean":
+    if upgraded and base_bytes is not None:
+        pass
+    elif mode == "clean":
         base_bytes = cur_bytes
         if bak_path is None:
             new_bak = pick_new_backup_path(exe_path, build)

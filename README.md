@@ -7,7 +7,7 @@
 # GTA Vice City Stories 20th Anniversary Edition
 ### Community Patches & Fixes
 
-[![Version](https://img.shields.io/badge/release-v2.0.0-FF2A85?style=for-the-badge)](https://github.com/ArchBWT/gta-vcs-20th-patches)
+[![Version](https://img.shields.io/badge/release-v2.1.0-FF2A85?style=for-the-badge)](https://github.com/ArchBWT/gta-vcs-20th-patches)
 [![Builds](https://img.shields.io/badge/builds-x64__fast__fix2%20%7C%20Dec%2014-00D9FF?style=for-the-badge&labelColor=130F26)](#контрольные-суммы-и-резервные-копии)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%2F%20Proton-2EEBA8?style=for-the-badge&labelColor=130F26)](#установка-на-windows)
 [![License](https://img.shields.io/badge/license-MIT-FFC648?style=for-the-badge&labelColor=130F26)](LICENSE)
@@ -20,7 +20,7 @@
 
 ---
 
-> **Важно:** Репозиторий **не содержит** оригинальных или защищённых авторским правом файлов игры (`gta_vcs.exe`, `gta3.img`, `weapon.dat` и т.д.). Патчер модифицирует ваши локальные файлы по точным сигнатурам и SHA-256, предварительно создавая резервные копии `.bak`.
+> **Важно:** Репозиторий **не содержит** игровых ассетов Rockstar (`gta3.img`, `weapon.dat`, аудио и т.д.). В комплекте идёт комьюнити-сборка **`x64_fast_fix2`** (`builds/x64_fast_fix2.zip`), которая автоматически обновляет релиз от 14 декабря (оригинал сохраняется в `gta_vcs.exe.bak`; при желании обновление можно пропустить флагом `-Skip x64-fast-fix2` / `--skip x64-fast-fix2`). Патчер модифицирует локальные файлы по точным сигнатурам и SHA-256 с предварительным созданием `.bak`-бэкапов.
 
 ---
 
@@ -34,7 +34,7 @@
    ```
 2. **Закройте игру**, если она запущена.
 3. Запустите **`install.bat`** двойным кликом.
-   - Установщик сам найдёт папку с `gta_vcs.exe` (или откроет выбор папки), определит сборку (`x64_fast_fix2` или Dec 14 Release), создаст `.bak`-бэкапы и установит патчи.
+   - Установщик сам найдёт папку с `gta_vcs.exe` (или откроет выбор папки), при наличии оригинальной сборки от 14 декабря автоматически обновит её до **`x64_fast_fix2`** (сохранив оригинал в `gta_vcs.exe.bak`), создаст `.bak`-бэкапы и установит все патчи.
 
 ### Полезные команды (CMD / PowerShell)
 
@@ -54,6 +54,8 @@ install.bat -List
 REM Установить только выбранные патчи или пропустить ненужные
 install.bat -Only corona-scale,psp-water,rain-camera-fix
 install.bat -Skip draw-distance
+REM Остаться на релизе от 14 декабря без установки x64_fast_fix2
+install.bat -Skip x64-fast-fix2
 
 REM Полностью откатить все изменения из .bak-бэкапов
 install.bat -Restore
@@ -63,7 +65,13 @@ install.bat -Restore
 
 ## Что включено
 
-Патчер автоматически определяет вашу сборку `gta_vcs.exe` (**`x64_fast_fix2` от 16 декабря** или **релиз от 14 декабря**) и применяет совместимые исправления.
+Патчер автоматически определяет вашу сборку `gta_vcs.exe` (**`x64_fast_fix2` от 16 декабря** или **релиз от 14 декабря**). Если у вас стоит релиз от 14 декабря, установщик **автоматически обновит `gta_vcs.exe` до `x64_fast_fix2`** из `builds/x64_fast_fix2.zip` (с сохранением бэкапа `gta_vcs.exe.bak`), чтобы заработали все исправления, включая `all-weapons-strafe` и `rain-camera-fix`.
+
+### Обновление сборки
+
+| ID | Компонент | Описание | Совместимость |
+| :--- | :--- | :--- | :---: |
+| `x64-fast-fix2` | **Обновление до `x64_fast_fix2` (16 дек.)** | Устанавливает комьюнити-сборку `x64_fast_fix2` из [`builds/x64_fast_fix2.zip`](builds/x64_fast_fix2.zip) поверх релиза от 14 декабря с сохранением `gta_vcs.exe.bak` и `gta_vcs.exe.fast_fix2.bak`. Пропускается через `--skip x64-fast-fix2` / `-Skip x64-fast-fix2`. | Авто для Dec 14 |
 
 ### Графика и погода
 
@@ -103,7 +111,7 @@ cd gta-vcs-20th-patches
 ./install.sh
 ```
 
-Скрипт автоматически просканирует префиксы Steam Proton (`~/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/...`) и Wine, определит сборку `gta_vcs.exe`, сохранит `.bak`-бэкапы и установит патчи вместе с `alsoft.ini` и `dxvk.conf`.
+Скрипт автоматически просканирует префиксы Steam Proton (`~/.local/share/Steam/steamapps/compatdata/*/pfx/drive_c/...`) и Wine, при необходимости обновит `gta_vcs.exe` до **`x64_fast_fix2`**, сохранит `.bak`-бэкапы и установит патчи вместе с `alsoft.ini` и `dxvk.conf`.
 
 ### Полезные команды (Linux)
 
@@ -211,7 +219,7 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 | `Models/gta3.img :: colt45.ifp` | `9c4a954142d5341f8cec75a1fe7d4f916db2cc5a153ce9808a796cc55299d88b` | `Models/gta3.img.bak` |
 | `Data/weapon.dat` | `4ac9d8728379c97bae46b42c876f6ae79293818f785a94069c6c6a8f202d66da` | `Data/weapon.dat.bak` |
 
-*После установки всех патчей `v2.0.0` на `x64_fast_fix2`:*
+*После установки всех патчей `v2.1.0` на `x64_fast_fix2`:*
 - `gta_vcs.exe`: `aadffb3f51669574d41e8265bc19ff2e3fd264957092cbb3c40e10aeb3fd0e3c`
 - `colt45.ifp`: `d0d06fe1e3ad37ff46dec7089c088b0c1c001b32f58632d7a9d240f8b8bb5b20`
 - `Data/weapon.dat`: `206adc659f424329e6a564f7e9b9466085566628835ffca001a9f4a6a3e669c7`
@@ -219,6 +227,11 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 ---
 
 ## Changelog
+
+### v2.1.0
+- В репозиторий включена чистая комьюнити-сборка **`x64_fast_fix2`** ([`builds/x64_fast_fix2.zip`](builds/x64_fast_fix2.zip), ~2.6 МиБ) с ID **`x64-fast-fix2`** — теперь установщик на Windows и Linux автоматически обновляет оригинальный релиз от 14 декабря до `x64_fast_fix2` (сохраняя `gta_vcs.exe.bak` и `gta_vcs.exe.fast_fix2.bak`; при необходимости можно пропустить через `--skip x64-fast-fix2` / `-Skip x64-fast-fix2`).
+- Исправлен 90° поворот ствола влево у двуручного оружия в `all-weapons-strafe` (компенсация базового `Root = -90°` из `IDLE_stance`/`run_armed`).
+- Исправлено совпадение попаданий с точкой прицела в `CWeapon::FireInstantHit` (`0x140930aeb`: отключён откат на `BONE_RIGHTHAND`).
 
 ### v2.0.0
 - Добавлена полная поддержка сборки **`x64_fast_fix2` (16 декабря)** с автоопределением и безопасным сохранением `Dec 14 Release`.
@@ -235,7 +248,7 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 
 ## English Quick Start
 
-Cross-platform binary patches, animation/weapon fixes, and audio/DXVK configs for **GTA Vice City Stories 20th Anniversary Edition** (no copyrighted game files included). Supports both **`x64_fast_fix2` (Dec 16)** and **Dec 14 Release** builds automatically.
+Cross-platform binary patches, animation/weapon fixes, and audio/DXVK configs for **GTA Vice City Stories 20th Anniversary Edition** (no copyrighted Rockstar assets included; bundles the community `x64_fast_fix2` build in `builds/x64_fast_fix2.zip`). Automatically upgrades **Dec 14 Release** to **`x64_fast_fix2` (Dec 16)** while preserving `gta_vcs.exe.bak` (pass `-Skip x64-fast-fix2` / `--skip x64-fast-fix2` to stay on Dec 14).
 
 - **Windows (no Python required):** Double-click `install.bat`, or run `install.bat -Verify` / `install.bat -Restore` / `install.bat -WithDxvk` / `install.bat -List`.
 - **Linux / SteamOS / Proton (Python 3 stdlib):** Run `./install.sh` (auto-detects Steam `compatdata` folders). Run `./install.sh --list`, `--verify`, or `--restore`.

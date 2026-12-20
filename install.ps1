@@ -1,8 +1,9 @@
 <#
 .SYNOPSIS
 Zero-dependency Windows installer/patcher for GTA Vice City Stories 20th Anniversary Edition.
-Uses the shared patches.json (v2.0.0) manifest and configs/ files. Compatible with PowerShell 5.1+ and 7+.
-Supports both x64_fast_fix2 (Dec 16) and Dec 14 Release builds.
+Uses the shared patches.json (v2.1.0) manifest and configs/ files. Compatible with PowerShell 5.1+ and 7+.
+Supports both x64_fast_fix2 (Dec 16) and Dec 14 Release builds, with automatic bundled upgrade
+from Dec 14 Release to x64_fast_fix2.
 #>
 [CmdletBinding()]
 param(
@@ -283,6 +284,46 @@ function Get-ExePatchState {
     return "MODIFIED/UNKNOWN"
 }
 
+function Get-BundledUpgradeBuild {
+    foreach ($b in (Get-ExeBuilds)) {
+        if ($null -ne $b.bundled_upgrade) { return $b }
+    }
+    return $null
+}
+
+function Read-BundledExeBytes {
+    param($Build)
+    $up = $Build.bundled_upgrade
+    $zipPath = Resolve-RelPath $ScriptDir $up.zip_path
+    if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) {
+        throw "Missing bundled build archive: $zipPath"
+    }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+    try {
+        $entry = $zip.GetEntry($up.entry_name)
+        if ($null -eq $entry) {
+            throw "Entry '$($up.entry_name)' not found inside $zipPath"
+        }
+        $stream = $entry.Open()
+        $ms = New-Object System.IO.MemoryStream
+        try {
+            $stream.CopyTo($ms)
+            $raw = $ms.ToArray()
+        } finally {
+            $ms.Dispose()
+            $stream.Dispose()
+        }
+    } finally {
+        $zip.Dispose()
+    }
+    $got = Get-BytesSha256 $raw
+    if ($got -ne $Build.clean_sha256) {
+        throw "Bundled $($up.entry_name) SHA-256 mismatch: got $got, expected $($Build.clean_sha256)"
+    }
+    return ,$raw
+}
+
 function Find-CleanBackup {
     param([string]$ExePath, $Build)
     $dir = Split-Path -Parent $ExePath
@@ -355,6 +396,8 @@ function Get-AllPatchIds {
         param([string]$Id)
         if ($seen.Add($Id)) { $ids.Add($Id) }
     }
+    $upBuild = Get-BundledUpgradeBuild
+    if ($null -ne $upBuild) { & $push $upBuild.bundled_upgrade.id }
     foreach ($b in (Get-ExeBuilds)) {
         foreach ($p in $b.patches) { & $push $p.id }
     }
@@ -376,6 +419,14 @@ if ($List) {
     Write-Host "Supported executable builds:"
     foreach ($b in $builds) {
         Write-Host ("  - {0,-16} {1} (clean sha256={2}...)" -f $b.id, $b.name, $b.clean_sha256.Substring(0, 12))
+    }
+
+    $upBuild = Get-BundledUpgradeBuild
+    if ($null -ne $upBuild) {
+        $up = $upBuild.bundled_upgrade
+        Write-Host "`n[Build upgrade -> gta_vcs.exe]"
+        Write-Host ("  {0,-20} {1} [default: on; skip with -Skip {0}]" -f $up.id, $up.name)
+        Write-Host ("  {0,-20} {1}" -f "", $up.description)
     }
 
     Write-Host "`n[Executable patches -> gta_vcs.exe]"
@@ -568,6 +619,10 @@ if ($Restore) {
             [System.IO.File]::Copy($exeBak, $exePath, $true)
             Write-Host "  [RESTORED] gta_vcs.exe from $bakLeaf"
         }
+        $dec14Bak = Join-Path $TargetDir "gta_vcs.exe.bak"
+        if ((Test-Path -LiteralPath $dec14Bak -PathType Leaf) -and ([System.IO.Path]::GetFullPath($dec14Bak) -ne [System.IO.Path]::GetFullPath($exeBak))) {
+            Write-Host "  [INFO] Original backup is also preserved at gta_vcs.exe.bak"
+        }
     } else {
         Write-Host "  [SKIP] No size-matching clean backup found for gta_vcs.exe"
     }
@@ -707,6 +762,8 @@ $Selected = New-Object System.Collections.Generic.HashSet[string] ([System.Strin
 if ($OnlyList.Count -gt 0) {
     foreach ($id in $OnlyList) { $null = $Selected.Add($id) }
 } else {
+    $upBuildDefault = Get-BundledUpgradeBuild
+    if ($null -ne $upBuildDefault) { $null = $Selected.Add($upBuildDefault.bundled_upgrade.id) }
     foreach ($b in (Get-ExeBuilds)) {
         foreach ($p in $b.patches) { $null = $Selected.Add($p.id) }
     }
@@ -739,6 +796,45 @@ if ($null -eq $det.Build) {
 $Build = $det.Build
 Write-Host ("[EXE] Detected build: {0} ({1})" -f $Build.id, $Build.name)
 
+$upgraded = $false
+$baseBytes = $null
+$upBuild = Get-BundledUpgradeBuild
+if (($null -ne $upBuild) -and $Selected.Contains($upBuild.bundled_upgrade.id)) {
+    $upId = $upBuild.bundled_upgrade.id
+    if ($Build.id -ne $upBuild.id) {
+        if (($det.Mode -eq "clean") -and ($null -eq $det.BackupPath)) {
+            $origBak = Get-NewBackupPath $exePath $Build
+            $origLeaf = Split-Path -Leaf $origBak
+            if ($DryRun) {
+                Write-Host "[DRY-RUN] Would back up original $($Build.id) -> $origLeaf"
+            } else {
+                [System.IO.File]::Copy($exePath, $origBak, $false)
+                Write-Host ("[BACKUP] Saved original {0} -> {1} (sha256={2}...)" -f $Build.id, $origLeaf, $curSha.Substring(0, 12))
+            }
+        }
+        $upBytes = Read-BundledExeBytes $upBuild
+        if ($null -eq (Find-CleanBackup $exePath $upBuild)) {
+            $upBak = Get-NewBackupPath $exePath $upBuild
+            $upLeaf = Split-Path -Leaf $upBak
+            if ($DryRun) {
+                Write-Host "[DRY-RUN] Would save clean $($upBuild.id) backup -> $upLeaf"
+            } else {
+                $tmpBak = "$upBak.tmp"
+                [System.IO.File]::WriteAllBytes($tmpBak, $upBytes)
+                [System.IO.File]::Copy($tmpBak, $upBak, $true)
+                Remove-Item -LiteralPath $tmpBak -Force
+                Write-Host ("[BACKUP] Saved clean {0} -> {1} (sha256={2}...)" -f $upBuild.id, $upLeaf, $upBuild.clean_sha256.Substring(0, 12))
+            }
+        }
+        Write-Host ("  [UPGRADE] {0,-20} -> Upgrading gta_vcs.exe to {1}" -f $upId, $upBuild.name)
+        $Build = $upBuild
+        $baseBytes = $upBytes
+        $upgraded = $true
+    } else {
+        Write-Host ("  [UPGRADE] {0,-20} -> already on {1}" -f $upId, $Build.id)
+    }
+}
+
 $AllExeIds = New-Object System.Collections.Generic.HashSet[string] ([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($b in (Get-ExeBuilds)) {
     foreach ($p in $b.patches) { $null = $AllExeIds.Add($p.id) }
@@ -753,13 +849,14 @@ foreach ($sid in $AllExeIds) {
 }
 
 $ChosenExe = @($Build.patches | Where-Object { $Selected.Contains($_.id) })
-if ($ChosenExe.Count -gt 0) {
+if (($ChosenExe.Count -gt 0) -or $upgraded) {
     $cleanSha = $Build.clean_sha256
     $vp = $Build.pe_text_vsize_patch
     $needsCave = ($null -ne $vp) -and (@($ChosenExe | Where-Object { $_.uses_cave }).Count -gt 0)
 
-    $baseBytes = $null
-    if ($det.Mode -eq "clean") {
+    if ($upgraded -and ($null -ne $baseBytes)) {
+        # baseBytes already loaded from bundled upgrade archive
+    } elseif ($det.Mode -eq "clean") {
         $baseBytes = $curBytes
         if ($null -eq $det.BackupPath) {
             $newBak = Get-NewBackupPath $exePath $Build

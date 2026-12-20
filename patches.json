@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "game": "GTA Vice City Stories 20th Anniversary Edition",
   "exe": {
     "filename": "gta_vcs.exe",
@@ -211,7 +211,14 @@
               }
             ]
           }
-        ]
+        ],
+        "bundled_upgrade": {
+          "id": "x64-fast-fix2",
+          "name": "Upgrade gta_vcs.exe to x64_fast_fix2 (Dec 16)",
+          "description": "Upgrades Dec 14 Release gta_vcs.exe to x64_fast_fix2 (backing up original to gta_vcs.exe.bak) so all patches including all-weapons-strafe and rain-camera-fix apply.",
+          "zip_path": "builds/x64_fast_fix2.zip",
+          "entry_name": "gta_vcs.exe"
+        }
       },
       {
         "id": "release_dec14",
