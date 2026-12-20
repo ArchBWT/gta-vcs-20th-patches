@@ -160,6 +160,7 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 - **`all-weapons-strafe`:**
   1. `CPlayerPed::ProcessPlayerWeapon` (`0x1407b02eb` → `0x1403b3200`): проверка ПКМ использует `WEAPONFLAG_CANAIM` (`0x40`) вместо `WEAPONFLAG_CANAIM_WITHARM` (`0x80`), исключая снайперские винтовки (`slot == 8`).
   2. Оба вызова `CAnimBlendAssocGroup::CreateAssociations` (`0x1403da1b8`, до `RpClumpDestroy`, и `0x1403da4a0` → `0x1403b32c0`): один раз при загрузке IFP обнуляют `sequence` для `Root`, `Pelvis` и ног (`41..43`, `51..53`), сохраняя `Spine` (`nodeId=2`) и запекая в него относительный поворот стойки (`R_rel = conj(R_base)·R`, `D = conj(P)·R_rel·P`, `S' = D·S`, с компенсацией базового `Root = -90°` из `IDLE_stance`/`run_armed`), чтобы длинноствольное оружие целилось строго прямо у стоячих анимаций стрельбы (`0xd6`) и перезарядки (`0xd8`) только в группах огнестрела `0x0d..0x14` и `0x17`. Ближний бой, гранаты, снайперки, ракетомёт, BMX и анимации приседа не затрагиваются.
+  3. `CWeapon::FireInstantHit` (`0x140930aeb`: `75 34 → eb 34`): отключает откат цели на направление кости `BONE_RIGHTHAND` при `CPedIK::GUN_POINTED_SUCCESSFULLY == 0`, чтобы пули всех стволов всегда летели точно в точку прицела, рассчитанную `0x14092e100` (аналогично `CWeapon::FireShotgun`).
 - **`rain-camera-fix` (`CWeather::RenderRainStreaks`):**
   1. `0x140871c9c`: `76 05 → eb 05` — обходит отсечение `TheCamera.m_fCameraMovement > 1.75f` (среднее за 4 кадра).
   2. `0x140871e48` → `0x1403b33d0`: переносит 35 полотен дождя (`0x142546ed0`, шаг `0x1c`) обратно перед камерой (`fwd ∈ [0.5, 16.0]`, `side ∈ [-9.0, 9.0]`), обновляя и `curPos`, и базовую позицию. Используются только volatile-регистры Win64 (`rax, rcx, rdx, xmm0..xmm5`); при взгляде строго вверх/вниз (`fx² + fy² < 0.04`) перенос пропускается.
@@ -211,7 +212,7 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 | `Data/weapon.dat` | `4ac9d8728379c97bae46b42c876f6ae79293818f785a94069c6c6a8f202d66da` | `Data/weapon.dat.bak` |
 
 *После установки всех патчей `v2.0.0` на `x64_fast_fix2`:*
-- `gta_vcs.exe`: `21b1e3004580fe8735934d902ad8b4ffba53c29082b4b4c0d0214d6059703277`
+- `gta_vcs.exe`: `aadffb3f51669574d41e8265bc19ff2e3fd264957092cbb3c40e10aeb3fd0e3c`
 - `colt45.ifp`: `d0d06fe1e3ad37ff46dec7089c088b0c1c001b32f58632d7a9d240f8b8bb5b20`
 - `Data/weapon.dat`: `206adc659f424329e6a564f7e9b9466085566628835ffca001a9f4a6a3e669c7`
 
