@@ -7,7 +7,7 @@
 # GTA Vice City Stories 20th Anniversary Edition
 ### Community Patches & Fixes
 
-[![Version](https://img.shields.io/badge/release-v2.1.0-FF2A85?style=for-the-badge)](https://github.com/ArchBWT/gta-vcs-20th-patches)
+[![Version](https://img.shields.io/badge/release-v2.1.1-FF2A85?style=for-the-badge)](https://github.com/ArchBWT/gta-vcs-20th-patches)
 [![Builds](https://img.shields.io/badge/builds-x64__fast__fix2%20%7C%20Dec%2014-00D9FF?style=for-the-badge&labelColor=130F26)](#контрольные-суммы-и-резервные-копии)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%2F%20Proton-2EEBA8?style=for-the-badge&labelColor=130F26)](#установка-на-windows)
 [![License](https://img.shields.io/badge/license-MIT-FFC648?style=for-the-badge&labelColor=130F26)](LICENSE)
@@ -94,8 +94,9 @@ install.bat -Restore
 
 ### Производительность и звук
 
-| ID | Конфиг | Описание | По умолчанию |
+| ID | Патч / Конфиг | Описание | Совместимость / По умолчанию |
 | :--- | :--- | :--- | :---: |
+| `exchange-gunshot-fix` | **Фикс выстрела в катсцене «The Exchange»** | Исправляет баг `cAudioManager::ProcessOneShotScriptObject`: инкрементирует `m_nCounter` для правого стереоканала (`SFX 0x3b`), чтобы `ProcessReleasingSounds` не обрывал правый канал снайперского выстрела через 1 кадр в миссии Диаза. | Все сборки |
 | `alsoft` | **`alsoft.ini` (OpenAL Soft)** | `drivers = wasapi`, `hrtf = false`, `periods = 3`, `period_size = 512` — убирает треск и снижает задержку звука. | Win & Linux |
 | `dxvk` | **`dxvk.conf` (DXVK)** | `16×` анизотропная фильтрация, `maxFrameLatency = 1`, `maxFrameRate = 58` (стабильная физика движка ≤ 60 FPS). | Linux (`--with-dxvk` на Win) |
 
@@ -173,6 +174,8 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
   1. `0x140871c9c`: `76 05 → eb 05` — обходит отсечение `TheCamera.m_fCameraMovement > 1.75f` (среднее за 4 кадра).
   2. `0x140871e48` → `0x1403b33d0`: переносит 35 полотен дождя (`0x142546ed0`, шаг `0x1c`) обратно перед камерой (`fwd ∈ [0.5, 16.0]`, `side ∈ [-9.0, 9.0]`), обновляя и `curPos`, и базовую позицию. Используются только volatile-регистры Win64 (`rax, rcx, rdx, xmm0..xmm5`); при взгляде строго вверх/вниз (`fx² + fy² < 0.04`) перенос пропускается.
   3. `0x14087222a` → `0x1403b33b0`: принудительно выставляет `RwRenderStateSet(rwRENDERSTATECULLMODE, rwCULLMODECULLNONE)` перед отрисовкой дождя (исправляет пропуск в ветке PSP/PS2-фильтра).
+- **`exchange-gunshot-fix` (`cAudioManager::ProcessOneShotScriptObject`):**
+  На `x64_fast_fix2` (`0x14043987a` → `0x1403b3910`, 23 байта) и `Dec 14 Release` (`0x14003730b` → `0x1402f17e0`, 25 байт) перед вторым вызовом `AddSampleToRequestedQueue()` для правого стереоканала (`SFX 0x3b`, `pan = 127`) выдаётся новый `m_nCounter` из глобального счётчика (`0x140ccf2ae` / `0x1403aa62c`), аналогично `ProcessWeapon`. Это устраняет коллизию `(m_nEntityIndex, m_nCounter)` в `ProcessReleasingSounds`, из-за которой правый канал снайперского выстрела (`ADD_ONE_OFF_SOUND(..., 17)` в `DIA_C02`) обрывался на следующем кадре.
 - **`pistol-recoil` (`Models/gta3.img` → `colt45.ifp`):**
   SLERP-масштабирование ключевых кадров `t = 0.5000` / `0.5333` от позы прицеливания `t = 0.4667` с сохранением единичной нормы кватернионов (`1.000000`):
 
@@ -219,14 +222,17 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 | `Models/gta3.img :: colt45.ifp` | `9c4a954142d5341f8cec75a1fe7d4f916db2cc5a153ce9808a796cc55299d88b` | `Models/gta3.img.bak` |
 | `Data/weapon.dat` | `4ac9d8728379c97bae46b42c876f6ae79293818f785a94069c6c6a8f202d66da` | `Data/weapon.dat.bak` |
 
-*После установки всех патчей `v2.1.0` на `x64_fast_fix2`:*
-- `gta_vcs.exe`: `aadffb3f51669574d41e8265bc19ff2e3fd264957092cbb3c40e10aeb3fd0e3c`
+*После установки всех патчей `v2.1.1` на `x64_fast_fix2`:*
+- `gta_vcs.exe`: `ff4c8034b1cb40b2d96192bfa485ea3973b0e146eb8286871d1709927a7e35c2`
 - `colt45.ifp`: `d0d06fe1e3ad37ff46dec7089c088b0c1c001b32f58632d7a9d240f8b8bb5b20`
 - `Data/weapon.dat`: `206adc659f424329e6a564f7e9b9466085566628835ffca001a9f4a6a3e669c7`
 
 ---
 
 ## Changelog
+
+### v2.1.1
+- Добавлен патч **`exchange-gunshot-fix`** (для `x64_fast_fix2` и `Dec 14 Release`): исправлено обрывание правого стереоканала (`SFX 0x3b`) снайперского выстрела в катсцене миссии Диаза «The Exchange» (`cAudioManager::ProcessOneShotScriptObject`).
 
 ### v2.1.0
 - В репозиторий включена чистая комьюнити-сборка **`x64_fast_fix2`** ([`builds/x64_fast_fix2.zip`](builds/x64_fast_fix2.zip), ~2.6 МиБ) с ID **`x64-fast-fix2`** — теперь установщик на Windows и Linux автоматически обновляет оригинальный релиз от 14 декабря до `x64_fast_fix2` (сохраняя `gta_vcs.exe.bak` и `gta_vcs.exe.fast_fix2.bak`; при необходимости можно пропустить через `--skip x64-fast-fix2` / `-Skip x64-fast-fix2`).

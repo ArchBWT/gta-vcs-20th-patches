@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "game": "GTA Vice City Stories 20th Anniversary Edition",
   "exe": {
     "filename": "gta_vcs.exe",
@@ -210,6 +210,24 @@
                 "patched": "e98111b4ff9090"
               }
             ]
+          },
+          {
+            "id": "exchange-gunshot-fix",
+            "name": "The Exchange Cutscene Gunshot Stereo Fix",
+            "description": "Increments m_nCounter for the right stereo channel in cAudioManager::ProcessOneShotScriptObject so ProcessReleasingSounds does not drop SFX 0x3b after 1 frame during The Exchange sniper cutscene.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 68880,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "0fb60597b99100894118fec088058cb99100e9db94ffff"
+              },
+              {
+                "offset": 617594,
+                "orig": "e88335f7ff",
+                "patched": "e891a0f7ff"
+              }
+            ]
           }
         ],
         "bundled_upgrade": {
@@ -361,6 +379,24 @@
                 "offset": 3083179,
                 "orig": "00000000000000000000000000000000000000000000000000000000000000000000000000",
                 "patched": "66833de65deb0000740ef68390010000107505e98559ecff450f57c9450f57d2e97859ecff"
+              }
+            ]
+          },
+          {
+            "id": "exchange-gunshot-fix",
+            "name": "The Exchange Cutscene Gunshot Stereo Fix",
+            "description": "Increments m_nCounter for the right stereo channel in cAudioManager::ProcessOneShotScriptObject so ProcessReleasingSounds does not drop SFX 0x3b after 1 frame during The Exchange sniper cutscene.",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 3083232,
+                "orig": "00000000000000000000000000000000000000000000000000",
+                "patched": "ff431c0fb605428e0b00894318fec08805378e0b00488bcbc3"
+              },
+              {
+                "offset": 222987,
+                "orig": "ff431c488bcb",
+                "patched": "e8d0a42b0090"
               }
             ]
           }
