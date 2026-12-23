@@ -1,5 +1,5 @@
 {
-  "version": "2.1.2",
+  "version": "2.1.3",
   "game": "GTA Vice City Stories 20th Anniversary Edition",
   "exe": {
     "filename": "gta_vcs.exe",
@@ -244,6 +244,24 @@
                 "offset": 3548346,
                 "orig": "e8fa0ccaff",
                 "patched": "e871e8caff"
+              }
+            ]
+          },
+          {
+            "id": "burning-bridges-chess-fix",
+            "name": "Burning Bridges Chess Set Position Fix",
+            "description": "Fixes missing RwMatrixUpdate call in 3D velocity extraction callback causing chess set to render under table in Burning Bridges cutscene (mission GON_C01).",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 303345,
+                "orig": "488d4dd0488d15248b7300",
+                "patched": "e98652c2ff909090909090"
+              },
+              {
+                "offset": 69500,
+                "orig": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "patched": "488b8d98010000e8b97e3900488d4dd0488d15248b7300e964ad3d00"
               }
             ]
           }

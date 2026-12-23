@@ -92,6 +92,7 @@ install.bat -Restore
 | `pistol-recoil` | **Плавная отдача Beretta (`colt45_fire` v2)** | Смягчает дёрганую отдачу пистолета в `Models/gta3.img` с сохранением удержания одной рукой (`UpperArm 13.9° → 4.9°`, `ForeArm 36.0° → 10.8°`, `Hand 25.2° → 8.8°`). Автоматически обновляет патч v1 → v2. | Все сборки |
 | `skorpion-aim` | **Ровный Skorpion при беге** | Добавляет флаг `WEAPONFLAG_CANAIM_WITHARM` (`0x80`) в `Data/weapon.dat` (`28040 → 280C0`), как у Ingram и Beretta — убирает задирание ствола вниз во время бега. | Все сборки |
 | `farewell-to-arms-gun-fix` | **Фикс пулемёта M249 в «Farewell To Arms»** | Исправляет баг `CPed::AttachPedToEntity`: не даёт вызову `SetPointGunAt(NULL)` затереть состояние `PED_SNIPER_MODE` (`0x0c → 0x16`), из-за чего в миссии Гонсалеса пулемёт в вертолёте не стрелял. | Все сборки |
+| `burning-bridges-chess-fix` | **Фикс шахмат в катсцене «Burning Bridges»** | Восстанавливает отсутствующий вызов `RwMatrixUpdate` в callback'е 3D-скорости (`FrameUpdateCallBackWith3dVelocityExtractionNonSkinned`, `0x1403ec7d0`), из-за чего шахматный набор (`CS_ChessSet.dff`) отрисовывался под столом вместо поверхности в миссии «Burning Bridges» (`GON_C01`). | `x64_fast_fix2` |
 
 ### Производительность и звук
 
@@ -233,6 +234,9 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 ---
 
 ## Changelog
+
+### v2.1.3
+- Добавлен патч **`burning-bridges-chess-fix`** (для `x64_fast_fix2`): исправлена позиция шахматного набора в катсцене миссии «Burning Bridges» (`GON_C01`) — восстанавливается вызов `RwMatrixUpdate` в `FrameUpdateCallBackWith3dVelocityExtractionNonSkinned` (`0x1403ec7d0`), который отсутствовал и вызывал отрисовку `CS_ChessSet.dff` под столом.
 
 ### v2.1.2
 - Добавлен патч **`farewell-to-arms-gun-fix`** (для `x64_fast_fix2` и `Dec 14 Release`): исправлено отсутствие стрельбы из пулемёта M249 в миссии Гонсалеса «Farewell To Arms» (`CPed::AttachPedToEntity` больше не затирает `PED_SNIPER_MODE` на `PED_AIM_GUN`).
