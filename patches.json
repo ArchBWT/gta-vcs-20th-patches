@@ -1,5 +1,5 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.2",
   "game": "GTA Vice City Stories 20th Anniversary Edition",
   "exe": {
     "filename": "gta_vcs.exe",
@@ -228,6 +228,24 @@
                 "patched": "e891a0f7ff"
               }
             ]
+          },
+          {
+            "id": "farewell-to-arms-gun-fix",
+            "name": "Farewell To Arms M249 Turret Firing Fix",
+            "description": "Prevents CPed::AttachPedToEntity's trailing SetPointGunAt(NULL) from overwriting m_nPedState (PED_SNIPER_MODE 0x0c -> PED_AIM_GUN 0x16), restoring 1st-person M249 turret firing in Farewell To Arms (GON_C04).",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 68912,
+                "orig": "cccccccccccccccccccccccccccccc",
+                "patched": "83b91c0300000c7405e97b24ffffc3"
+              },
+              {
+                "offset": 3548346,
+                "orig": "e8fa0ccaff",
+                "patched": "e871e8caff"
+              }
+            ]
           }
         ],
         "bundled_upgrade": {
@@ -397,6 +415,24 @@
                 "offset": 222987,
                 "orig": "ff431c488bcb",
                 "patched": "e8d0a42b0090"
+              }
+            ]
+          },
+          {
+            "id": "farewell-to-arms-gun-fix",
+            "name": "Farewell To Arms M249 Turret Firing Fix",
+            "description": "Prevents CPed::AttachPedToEntity's trailing SetPointGunAt(NULL) from overwriting m_nPedState (PED_SNIPER_MODE 0x0c -> PED_AIM_GUN 0x16), restoring 1st-person M249 turret firing in Farewell To Arms (GON_C04).",
+            "uses_cave": true,
+            "hunks": [
+              {
+                "offset": 3083216,
+                "orig": "000000000000000000000000000000",
+                "patched": "83b91c0300000c7405e9f2e4ebffc3"
+              },
+              {
+                "offset": 1473067,
+                "orig": "e8a0760400",
+                "patched": "e8a0911800"
               }
             ]
           }

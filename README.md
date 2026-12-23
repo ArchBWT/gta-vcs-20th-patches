@@ -7,7 +7,7 @@
 # GTA Vice City Stories 20th Anniversary Edition
 ### Community Patches & Fixes
 
-[![Version](https://img.shields.io/badge/release-v2.1.1-FF2A85?style=for-the-badge)](https://github.com/ArchBWT/gta-vcs-20th-patches)
+[![Version](https://img.shields.io/badge/release-v2.1.2-FF2A85?style=for-the-badge)](https://github.com/ArchBWT/gta-vcs-20th-patches)
 [![Builds](https://img.shields.io/badge/builds-x64__fast__fix2%20%7C%20Dec%2014-00D9FF?style=for-the-badge&labelColor=130F26)](#контрольные-суммы-и-резервные-копии)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%2F%20Proton-2EEBA8?style=for-the-badge&labelColor=130F26)](#установка-на-windows)
 [![License](https://img.shields.io/badge/license-MIT-FFC648?style=for-the-badge&labelColor=130F26)](LICENSE)
@@ -91,6 +91,7 @@ install.bat -Restore
 | `all-weapons-strafe` | **Стрейф и ПКМ для всего огнестрела** | Разблокирует прицеливание на ПКМ и 4-сторонний стрейф для всех стволов (AK47/Kruger, M16, Uzi, MP5, Python, дробовики, M249, Minigun, огнемёт, Skorpion), включая Rampage. Убирает «заморозку» ног в стоячих анимациях стрельбы и перезарядки. | `x64_fast_fix2` |
 | `pistol-recoil` | **Плавная отдача Beretta (`colt45_fire` v2)** | Смягчает дёрганую отдачу пистолета в `Models/gta3.img` с сохранением удержания одной рукой (`UpperArm 13.9° → 4.9°`, `ForeArm 36.0° → 10.8°`, `Hand 25.2° → 8.8°`). Автоматически обновляет патч v1 → v2. | Все сборки |
 | `skorpion-aim` | **Ровный Skorpion при беге** | Добавляет флаг `WEAPONFLAG_CANAIM_WITHARM` (`0x80`) в `Data/weapon.dat` (`28040 → 280C0`), как у Ingram и Beretta — убирает задирание ствола вниз во время бега. | Все сборки |
+| `farewell-to-arms-gun-fix` | **Фикс пулемёта M249 в «Farewell To Arms»** | Исправляет баг `CPed::AttachPedToEntity`: не даёт вызову `SetPointGunAt(NULL)` затереть состояние `PED_SNIPER_MODE` (`0x0c → 0x16`), из-за чего в миссии Гонсалеса пулемёт в вертолёте не стрелял. | Все сборки |
 
 ### Производительность и звук
 
@@ -176,6 +177,8 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
   3. `0x14087222a` → `0x1403b33b0`: принудительно выставляет `RwRenderStateSet(rwRENDERSTATECULLMODE, rwCULLMODECULLNONE)` перед отрисовкой дождя (исправляет пропуск в ветке PSP/PS2-фильтра).
 - **`exchange-gunshot-fix` (`cAudioManager::ProcessOneShotScriptObject`):**
   На `x64_fast_fix2` (`0x14043987a` → `0x1403b3910`, 23 байта) и `Dec 14 Release` (`0x14003730b` → `0x1402f17e0`, 25 байт) перед вторым вызовом `AddSampleToRequestedQueue()` для правого стереоканала (`SFX 0x3b`, `pan = 127`) выдаётся новый `m_nCounter` из глобального счётчика (`0x140ccf2ae` / `0x1403aa62c`), аналогично `ProcessWeapon`. Это устраняет коллизию `(m_nEntityIndex, m_nCounter)` в `ProcessReleasingSounds`, из-за которой правый канал снайперского выстрела (`ADD_ONE_OFF_SOUND(..., 17)` в `DIA_C02`) обрывался на следующем кадре.
+- **`farewell-to-arms-gun-fix` (`CPed::AttachPedToEntity`):**
+  На `x64_fast_fix2` (`0x1407050ba` → `0x1403b3930`, 15 байт) и `Dec 14 Release` (`0x14016862b` → `0x1402f17d0`, 15 байт) хук перед вызовом `CPed::SetPointGunAt(NULL)` проверяет `this->m_nPedState == 0x0c` (`PED_SNIPER_MODE`) и пропускает вызов, чтобы он не перезаписывал состояние игрока на `PED_AIM_GUN` (`0x16`). В миссии «Farewell To Arms» (`GON_C04`, `ATTACH_CHAR_TO_CAR` с M249 `0x22`) игрок остаётся в `PED_SNIPER_MODE`, `CPlayerPed::ProcessControl` корректно вызывает `PlayerControlM16` → `CWeapon::FireM16_1stPerson` в режиме `MODE_HELICANNON_1STPERSON` (`0x2d`), а поведение для NPC и пассажиров в транспорте не меняется.
 - **`pistol-recoil` (`Models/gta3.img` → `colt45.ifp`):**
   SLERP-масштабирование ключевых кадров `t = 0.5000` / `0.5333` от позы прицеливания `t = 0.4667` с сохранением единичной нормы кватернионов (`1.000000`):
 
@@ -222,14 +225,17 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 | `Models/gta3.img :: colt45.ifp` | `9c4a954142d5341f8cec75a1fe7d4f916db2cc5a153ce9808a796cc55299d88b` | `Models/gta3.img.bak` |
 | `Data/weapon.dat` | `4ac9d8728379c97bae46b42c876f6ae79293818f785a94069c6c6a8f202d66da` | `Data/weapon.dat.bak` |
 
-*После установки всех патчей `v2.1.1` на `x64_fast_fix2`:*
-- `gta_vcs.exe`: `ff4c8034b1cb40b2d96192bfa485ea3973b0e146eb8286871d1709927a7e35c2`
+*После установки всех патчей `v2.1.2` на `x64_fast_fix2`:*
+- `gta_vcs.exe`: `5f2fad49fe24eccd3981e2b9a45a0ea9428de0bee68e4c4fdf137dfaeb9e5214`
 - `colt45.ifp`: `d0d06fe1e3ad37ff46dec7089c088b0c1c001b32f58632d7a9d240f8b8bb5b20`
 - `Data/weapon.dat`: `206adc659f424329e6a564f7e9b9466085566628835ffca001a9f4a6a3e669c7`
 
 ---
 
 ## Changelog
+
+### v2.1.2
+- Добавлен патч **`farewell-to-arms-gun-fix`** (для `x64_fast_fix2` и `Dec 14 Release`): исправлено отсутствие стрельбы из пулемёта M249 в миссии Гонсалеса «Farewell To Arms» (`CPed::AttachPedToEntity` больше не затирает `PED_SNIPER_MODE` на `PED_AIM_GUN`).
 
 ### v2.1.1
 - Добавлен патч **`exchange-gunshot-fix`** (для `x64_fast_fix2` и `Dec 14 Release`): исправлено обрывание правого стереоканала (`SFX 0x3b`) снайперского выстрела в катсцене миссии Диаза «The Exchange» (`cAudioManager::ProcessOneShotScriptObject`).
