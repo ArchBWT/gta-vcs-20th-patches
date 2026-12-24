@@ -8,3 +8,7 @@ __pycache__/
 *.tmp
 .DS_Store
 Thumbs.db
+*.obj
+*.lib
+*.exp
+sensfix.log
