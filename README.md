@@ -94,6 +94,7 @@ install.bat -Restore
 | `farewell-to-arms-gun-fix` | **Фикс пулемёта M249 в «Farewell To Arms»** | Исправляет баг `CPed::AttachPedToEntity`: не даёт вызову `SetPointGunAt(NULL)` затереть состояние `PED_SNIPER_MODE` (`0x0c → 0x16`), из-за чего в миссии Гонсалеса пулемёт в вертолёте не стрелял. | Все сборки |
 | `burning-bridges-chess-fix` | **Фикс шахмат в катсцене «Burning Bridges»** | Восстанавливает отсутствующий вызов `RwMatrixUpdate` в callback'е 3D-скорости (`FrameUpdateCallBackWith3dVelocityExtractionNonSkinned`, `0x1403ec7d0`), из-за чего шахматный набор (`CS_ChessSet.dff`) отрисовывался под столом вместо поверхности в миссии «Burning Bridges» (`GON_C01`). | `x64_fast_fix2` |
 | `paths-cleanup` | **Фикс целостности графа путей (`Data/maps/paths.ipl`)** | Исправляет 3 проверенные ошибки в `Data/maps/paths.ipl` с сохранением строгого 13-строчного формата групп RenderWare: узел авто в Ocean Beach (`Z = 0 → 147.863`, группа `221[8]`), разорванная связь моста Starfish Island (`next = -1 → 6`, группа `791[5]`) и дубликат внешнего пеш-узла в Little Haiti (группа `1648[6] →` нулевой padding). | Все сборки |
+| `sensfix` *(ASI)* | **SensFix (`sensfix/sensfix.asi` + `dinput8.dll`)** | Нативный 64-битный ASI-плагин настройки чувствительности мыши (раздельно `Global` / `Aiming` / `Sniper` / соотношение `Y/X` 1:1) с пунктом прямо в **Настройки управления → Настройки мыши**, внутриигровым меню по `F9` и автосохранением в `sensfix.ini`. Для Steam/Proton добавить `WINEDLLOVERRIDES="dinput8=n,b"`. | `x64_fast_fix2` |
 
 ### Производительность и звук
 
@@ -236,6 +237,12 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 ---
 
 ## Changelog
+
+### v2.1.5
+- Добавлен нативный 64-битный ASI-плагин **`sensfix.asi`** + минимальный прокси-загрузчик **`dinput8.dll`** ([`sensfix/`](sensfix/), сборка из исходников через `clang` + `lld-link` без зависимостей CRT):
+  - Раздельная настройка чувствительности мыши: `global`, `aiming` (1-е лицо / ПКМ), `aiming_sniper` (снайперка / ракетница / камера) и выравнивание осей `y_ratio` (`1:1` вместо стоковых `0.0025` / `0.0030`).
+  - Нативный пункт в меню паузы **Настройки → Настройки управления → Настройки мыши** (`MENUACTION_CFO_DYNAMIC`, Enter — выбор параметра, ←/→ — регулировка с автосохранением в `sensfix.ini`).
+  - Внутриигровое меню по **`F9`** и быстрые хоткеи `1`/`2`/`3`/`4` + `↑`/`↓`, `F10` (перезагрузка `sensfix.ini`) с HUD-уведомлениями через `CHud::SetHelpMessage`.
 
 ### v2.1.4
 - Добавлен патч **`paths-cleanup`** (для `Data/maps/paths.ipl`): исправлены 3 проверенные ошибки графа путей с сохранением строгого 13-строчного формата групп RenderWare (`CFileLoader::LoadScene` / `CPathFind::StoreNodeInfoCar`): автомобильный узел в Ocean Beach с `Z = 0` (`→ 147.863`, группа `221[8]`), разорванный сегмент моста Starfish Island (`next = -1 → 6`, группа `791[5]`) и дублирующийся внешний пешеходный узел в Little Haiti (группа `1648[6]`, заменён на стандартный `NodeTypeNull`-padding).

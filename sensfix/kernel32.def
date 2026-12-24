@@ -1,0 +1,21 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+    GetModuleHandleA
+    GetModuleFileNameA
+    GetSystemDirectoryA
+    LoadLibraryA
+    GetProcAddress
+    CreateThread
+    DisableThreadLibraryCalls
+    Sleep
+    CreateFileA
+    WriteFile
+    CloseHandle
+    GetFileAttributesA
+    FindFirstFileA
+    FindNextFileA
+    FindClose
+    GetPrivateProfileStringA
+    WritePrivateProfileStringA
+    GetTickCount
+    GetCurrentProcessId
