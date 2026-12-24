@@ -93,6 +93,7 @@ install.bat -Restore
 | `skorpion-aim` | **Ровный Skorpion при беге** | Добавляет флаг `WEAPONFLAG_CANAIM_WITHARM` (`0x80`) в `Data/weapon.dat` (`28040 → 280C0`), как у Ingram и Beretta — убирает задирание ствола вниз во время бега. | Все сборки |
 | `farewell-to-arms-gun-fix` | **Фикс пулемёта M249 в «Farewell To Arms»** | Исправляет баг `CPed::AttachPedToEntity`: не даёт вызову `SetPointGunAt(NULL)` затереть состояние `PED_SNIPER_MODE` (`0x0c → 0x16`), из-за чего в миссии Гонсалеса пулемёт в вертолёте не стрелял. | Все сборки |
 | `burning-bridges-chess-fix` | **Фикс шахмат в катсцене «Burning Bridges»** | Восстанавливает отсутствующий вызов `RwMatrixUpdate` в callback'е 3D-скорости (`FrameUpdateCallBackWith3dVelocityExtractionNonSkinned`, `0x1403ec7d0`), из-за чего шахматный набор (`CS_ChessSet.dff`) отрисовывался под столом вместо поверхности в миссии «Burning Bridges» (`GON_C01`). | `x64_fast_fix2` |
+| `paths-cleanup` | **Фикс целостности графа путей (`Data/maps/paths.ipl`)** | Исправляет 3 проверенные ошибки в `Data/maps/paths.ipl` с сохранением строгого 13-строчного формата групп RenderWare: узел авто в Ocean Beach (`Z = 0 → 147.863`, группа `221[8]`), разорванная связь моста Starfish Island (`next = -1 → 6`, группа `791[5]`) и дубликат внешнего пеш-узла в Little Haiti (группа `1648[6] →` нулевой padding). | Все сборки |
 
 ### Производительность и звук
 
@@ -230,10 +231,15 @@ DXVK_CONFIG="d3d9.maxFrameRate=58;dxvk.maxFrameRate=58;dxgi.maxFrameRate=58;d3d9
 - `gta_vcs.exe`: `5f2fad49fe24eccd3981e2b9a45a0ea9428de0bee68e4c4fdf137dfaeb9e5214`
 - `colt45.ifp`: `d0d06fe1e3ad37ff46dec7089c088b0c1c001b32f58632d7a9d240f8b8bb5b20`
 - `Data/weapon.dat`: `206adc659f424329e6a564f7e9b9466085566628835ffca001a9f4a6a3e669c7`
+- `Data/maps/paths.ipl`: `702d26c860a08d807731f055c085a8e66834d543fe29f1983f2299d1f8225903`
 
 ---
 
 ## Changelog
+
+### v2.1.4
+- Добавлен патч **`paths-cleanup`** (для `Data/maps/paths.ipl`): исправлены 3 проверенные ошибки графа путей с сохранением строгого 13-строчного формата групп RenderWare (`CFileLoader::LoadScene` / `CPathFind::StoreNodeInfoCar`): автомобильный узел в Ocean Beach с `Z = 0` (`→ 147.863`, группа `221[8]`), разорванный сегмент моста Starfish Island (`next = -1 → 6`, группа `791[5]`) и дублирующийся внешний пешеходный узел в Little Haiti (группа `1648[6]`, заменён на стандартный `NodeTypeNull`-padding).
+- В `patcher.py` и `install.ps1` добавлена поддержка списков замен (`replacements`) для `data_patches` с сохранением полной обратной совместимости.
 
 ### v2.1.3
 - Добавлен патч **`burning-bridges-chess-fix`** (для `x64_fast_fix2`): исправлена позиция шахматного набора в катсцене миссии «Burning Bridges» (`GON_C01`) — восстанавливается вызов `RwMatrixUpdate` в `FrameUpdateCallBackWith3dVelocityExtractionNonSkinned` (`0x1403ec7d0`), который отсутствовал и вызывал отрисовку `CS_ChessSet.dff` под столом.

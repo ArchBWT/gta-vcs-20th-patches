@@ -248,6 +248,25 @@ function Find-ImgEntry {
     throw "Entry '$EntryName' not found in $DirFile"
 }
 
+function Get-DataPatchReplacements {
+    param($Dp)
+    $list = New-Object System.Collections.Generic.List[object]
+    if ($null -ne $Dp.replacements) {
+        foreach ($r in $Dp.replacements) {
+            $list.Add([PSCustomObject]@{
+                Orig    = $Latin1.GetBytes($r.orig)
+                Patched = $Latin1.GetBytes($r.patched)
+            })
+        }
+    } else {
+        $list.Add([PSCustomObject]@{
+            Orig    = $Latin1.GetBytes($Dp.orig)
+            Patched = $Latin1.GetBytes($Dp.patched)
+        })
+    }
+    return ,$list
+}
+
 function Get-ExeBuilds {
     if ($null -ne $Manifest.exe.builds) {
         return @($Manifest.exe.builds)
@@ -555,17 +574,22 @@ if ($Verify) {
             }
             $raw = [System.IO.File]::ReadAllBytes($dpPath)
             $dsha = Get-BytesSha256 $raw
-            $origB = $Latin1.GetBytes($dp.orig)
-            $patchedB = $Latin1.GetBytes($dp.patched)
-            $hasOrig = (Find-BytePattern $raw $origB).Count -gt 0
-            $hasPatched = (Find-BytePattern $raw $patchedB).Count -gt 0
+            $reps = Get-DataPatchReplacements $dp
+            $allPatched = $true
+            $allOrig = $true
+            foreach ($r in $reps) {
+                $hasOrig = (Find-BytePattern $raw $r.Orig).Count -gt 0
+                $hasPatched = (Find-BytePattern $raw $r.Patched).Count -gt 0
+                if (-not ($hasPatched -and -not $hasOrig)) { $allPatched = $false }
+                if (-not ($hasOrig -and -not $hasPatched)) { $allOrig = $false }
+            }
             $st = if ($dsha -eq $dp.patched_sha256) {
                 "APPLIED"
             } elseif ($dsha -eq $dp.clean_sha256) {
                 "STOCK"
-            } elseif ($hasPatched -and -not $hasOrig) {
+            } elseif ($allPatched) {
                 "APPLIED (custom)"
-            } elseif ($hasOrig -and -not $hasPatched) {
+            } elseif ($allOrig) {
                 "STOCK (custom)"
             } else {
                 "MODIFIED/UNKNOWN"
@@ -700,11 +724,20 @@ if ($Restore) {
                 }
             } else {
                 $raw = [System.IO.File]::ReadAllBytes($dpPath)
-                $origB = $Latin1.GetBytes($dp.orig)
-                $patchedB = $Latin1.GetBytes($dp.patched)
-                $hits = Find-BytePattern $raw $patchedB
-                if ($hits.Count -eq 1) {
-                    $rev = Replace-BytePatternOnce $raw $hits[0] $patchedB $origB
+                $reps = Get-DataPatchReplacements $dp
+                $canRevert = $true
+                foreach ($r in $reps) {
+                    if ((Find-BytePattern $raw $r.Patched).Count -ne 1) {
+                        $canRevert = $false
+                        break
+                    }
+                }
+                if ($canRevert) {
+                    $rev = $raw
+                    foreach ($r in $reps) {
+                        $hits = Find-BytePattern $rev $r.Patched
+                        $rev = Replace-BytePatternOnce $rev $hits[0] $r.Patched $r.Orig
+                    }
                     if ($DryRun) {
                         Write-Host "  [DRY-RUN] Would revert $($dp.path) ($($dp.id))"
                     } else {
@@ -1025,17 +1058,32 @@ if ($null -ne $Manifest.data_patches) {
         }
         $raw = [System.IO.File]::ReadAllBytes($dpPath)
         $curSha = Get-BytesSha256 $raw
-        $origB = $Latin1.GetBytes($dp.orig)
-        $patchedB = $Latin1.GetBytes($dp.patched)
-        $hasOrig = (Find-BytePattern $raw $origB)
-        $hasPatched = (Find-BytePattern $raw $patchedB)
+        $reps = Get-DataPatchReplacements $dp
+        $allApplied = $true
+        foreach ($r in $reps) {
+            $hasOrig = (Find-BytePattern $raw $r.Orig).Count -gt 0
+            $hasPatched = (Find-BytePattern $raw $r.Patched).Count -gt 0
+            if (-not ($hasPatched -and -not $hasOrig)) { $allApplied = $false; break }
+        }
 
-        if (($curSha -eq $dp.patched_sha256) -or ($hasPatched.Count -gt 0 -and $hasOrig.Count -eq 0)) {
+        if (($curSha -eq $dp.patched_sha256) -or $allApplied) {
             Write-Host ("  [PATCH] {0,-20} -> already applied ({1})" -f $dp.id, $dp.path)
             continue
         }
-        if ($hasOrig.Count -ne 1) {
-            throw "Expected 1 matching line for $($dp.id) in $($dp.path), found $($hasOrig.Count) (sha256=$curSha)."
+
+        $updated = $raw
+        $repIdx = 0
+        foreach ($r in $reps) {
+            $repIdx++
+            $hits = Find-BytePattern $updated $r.Orig
+            if ($hits.Count -ne 1) {
+                throw "Expected 1 matching pattern #$repIdx for $($dp.id) in $($dp.path), found $($hits.Count) (sha256=$curSha)."
+            }
+            $updated = Replace-BytePatternOnce $updated $hits[0] $r.Orig $r.Patched
+        }
+
+        if (($curSha -eq $dp.clean_sha256) -and ((Get-BytesSha256 $updated) -ne $dp.patched_sha256)) {
+            throw "Post-patch SHA-256 mismatch for $($dp.path)"
         }
 
         $dpBak = "$dpPath.bak"
@@ -1049,10 +1097,6 @@ if ($null -ne $Manifest.data_patches) {
             }
         }
 
-        $updated = Replace-BytePatternOnce $raw $hasOrig[0] $origB $patchedB
-        if (($curSha -eq $dp.clean_sha256) -and ((Get-BytesSha256 $updated) -ne $dp.patched_sha256)) {
-            throw "Post-patch SHA-256 mismatch for $($dp.path)"
-        }
         if ($DryRun) {
             Write-Host "[DRY-RUN] Would patch $($dp.path) ($($dp.id))"
         } else {

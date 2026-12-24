@@ -229,6 +229,15 @@ def check_exe_patch_state(buf: bytes, patch: dict) -> str:
     return "MODIFIED/UNKNOWN"
 
 
+def get_data_patch_replacements(dp: dict) -> List[Tuple[bytes, bytes]]:
+    if dp.get("replacements"):
+        return [
+            (r["orig"].encode("latin1"), r["patched"].encode("latin1"))
+            for r in dp["replacements"]
+        ]
+    return [(dp["orig"].encode("latin1"), dp["patched"].encode("latin1"))]
+
+
 def atomic_write(path: Path, data: bytes) -> None:
     tmp = path.with_name(path.name + ".tmp")
     with tmp.open("wb") as f:
@@ -509,15 +518,14 @@ def cmd_verify(manifest: dict, game_dir: Path) -> int:
                 continue
             raw = dp_path.read_bytes()
             dsha = sha256_bytes(raw)
-            orig_b = dp["orig"].encode("latin1")
-            patched_b = dp["patched"].encode("latin1")
+            reps = get_data_patch_replacements(dp)
             if dsha == dp["patched_sha256"]:
                 state = "APPLIED"
             elif dsha == dp["clean_sha256"]:
                 state = "STOCK"
-            elif patched_b in raw and orig_b not in raw:
+            elif all(pb in raw and ob not in raw for ob, pb in reps):
                 state = "APPLIED (custom)"
-            elif orig_b in raw and patched_b not in raw:
+            elif all(ob in raw and pb not in raw for ob, pb in reps):
                 state = "STOCK (custom)"
             else:
                 state = "MODIFIED/UNKNOWN"
@@ -636,10 +644,11 @@ def cmd_restore(manifest: dict, game_dir: Path, dry_run: bool) -> int:
                 print(f"  [DRY-RUN] Would restore {dp['path']} from {dp_bak.name}")
         else:
             raw = dp_path.read_bytes()
-            orig_b = dp["orig"].encode("latin1")
-            patched_b = dp["patched"].encode("latin1")
-            if raw.count(patched_b) == 1:
-                reverted = raw.replace(patched_b, orig_b, 1)
+            reps = get_data_patch_replacements(dp)
+            if all(raw.count(pb) == 1 for _, pb in reps):
+                reverted = raw
+                for ob, pb in reps:
+                    reverted = reverted.replace(pb, ob, 1)
                 if not dry_run:
                     atomic_write(dp_path, reverted)
                     print(f"  [REVERTED] {dp['path']} ({dp['id']})")
@@ -878,18 +887,24 @@ def apply_data_patches(manifest: dict, game_dir: Path, selected: Set[str], dry_r
 
         raw = dp_path.read_bytes()
         cur_sha = sha256_bytes(raw)
-        orig_b = dp["orig"].encode("latin1")
-        patched_b = dp["patched"].encode("latin1")
+        reps = get_data_patch_replacements(dp)
 
-        if cur_sha == dp["patched_sha256"] or (patched_b in raw and orig_b not in raw):
+        if cur_sha == dp["patched_sha256"] or all(pb in raw and ob not in raw for ob, pb in reps):
             print(f"  [PATCH] {dp['id']:20s} -> already applied ({dp['path']})")
             continue
 
-        cnt = raw.count(orig_b)
-        if cnt != 1:
-            raise RuntimeError(
-                f"Expected 1 matching line for {dp['id']} in {dp['path']}, found {cnt} (sha256={cur_sha})."
-            )
+        updated = raw
+        for idx, (ob, pb) in enumerate(reps):
+            cnt = updated.count(ob)
+            if cnt != 1:
+                raise RuntimeError(
+                    f"Expected 1 matching pattern #{idx + 1} for {dp['id']} in {dp['path']}, "
+                    f"found {cnt} (sha256={cur_sha})."
+                )
+            updated = updated.replace(ob, pb, 1)
+
+        if cur_sha == dp["clean_sha256"] and sha256_bytes(updated) != dp["patched_sha256"]:
+            raise RuntimeError(f"Post-patch SHA-256 mismatch for {dp['path']}")
 
         bak = dp_path.with_name(dp_path.name + ".bak")
         if not bak.exists():
@@ -898,10 +913,6 @@ def apply_data_patches(manifest: dict, game_dir: Path, selected: Set[str], dry_r
             else:
                 shutil.copy2(dp_path, bak)
                 print(f"[BACKUP] Created {dp_path.name}.bak (sha256={cur_sha[:12]}...)")
-
-        updated = raw.replace(orig_b, patched_b, 1)
-        if cur_sha == dp["clean_sha256"] and sha256_bytes(updated) != dp["patched_sha256"]:
-            raise RuntimeError(f"Post-patch SHA-256 mismatch for {dp['path']}")
 
         if dry_run:
             print(f"[DRY-RUN] Would patch {dp['path']} ({dp['id']})")
